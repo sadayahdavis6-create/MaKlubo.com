@@ -205,10 +205,10 @@ h2 {font-size:18px;margin-bottom:18px}
 <div class="methods">
 
 <label class="choice">
-<input type="radio" name="method" value="card">
+<input type="radio" name="method" value="card" disabled>
 <span class="choice-card method-card">
 <span class="method-icon">💳</span>
-Credit / Debit Card
+Credit / Debit Card <small style="color:#a16207">Coming next</small>
 </span>
 </label>
 
@@ -233,12 +233,12 @@ Mobile Money
 <div class="providers">
 
 <label class="choice">
-<input type="radio" name="provider" value="orange">
+<input type="radio" name="provider" value="orange" disabled>
 <span class="choice-card provider-card">
 <span class="provider-logo"><span class="orange-mark">orange</span></span>
 <span>
 <span class="provider-title">Orange Money</span>
-<span class="provider-sub">Mobile wallet</span>
+<span class="provider-sub">Temporarily unavailable</span>
 </span>
 </span>
 </label>
@@ -499,7 +499,8 @@ async function initializeCheckout() {
     await db.from("subscription_payment_submissions")
       .select("id,status")
       .eq("seller_id", currentUser.id)
-      .eq("status", "pending")
+      .eq("provider_code", "mtn_momo")
+      .in("status", ["initiated", "pending"])
       .limit(1);
 
   if (pendingError) {
@@ -513,7 +514,7 @@ async function initializeCheckout() {
 
   if (pending?.length) {
     showResult(
-      "You already have a payment awaiting verification. Check your Subscription page for updates before submitting another request.",
+      "You already have a Lonestar payment awaiting confirmation. Check your Subscription page before starting another payment.",
       "warning"
     );
     $("payButton").disabled = true;
