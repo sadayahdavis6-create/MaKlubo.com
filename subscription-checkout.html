@@ -1,4 +1,4 @@
-
+ 
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -85,7 +85,6 @@ h2 {font-size:18px;margin-bottom:18px}
   background:#fff8e7;border:1px solid #f2dfad;color:#78520a;
   border-radius:12px;padding:16px;font-size:13px;line-height:1.6
 }
-.gateway-notice strong {display:block;margin-bottom:5px}
 .card-preview {border:1px solid #e3e7f0;border-radius:15px;overflow:hidden;background:#fff}
 .card-preview-head {
   display:flex;align-items:center;justify-content:space-between;
@@ -109,7 +108,7 @@ h2 {font-size:18px;margin-bottom:18px}
   background:var(--primary);color:white;font-weight:800;cursor:pointer;transition:.2s
 }
 .pay-button:hover:not(:disabled) {background:var(--primary-dark);transform:translateY(-1px)}
-.pay-button:disabled {opacity:.45;cursor:not-allowed}
+.pay-button:disabled {opacity:.65;cursor:not-allowed}
 .pay-caption {text-align:center;font-size:12px;color:var(--muted);margin-top:12px;line-height:1.5}
 .summary-line {display:flex;justify-content:space-between;gap:15px;margin:17px 0;font-size:14px}
 .summary-line span {color:var(--muted)}
@@ -170,6 +169,8 @@ h2 {font-size:18px;margin-bottom:18px}
 
 <div class="layout" id="checkoutLayout">
 
+<section class="panel">
+
 <h2>1. Select your plan</h2>
 <p class="sub">Choose your preferred billing cycle.</p>
 
@@ -195,8 +196,6 @@ h2 {font-size:18px;margin-bottom:18px}
 </label>
 
 </div>
-
-
 
 <div class="divider"></div>
 
@@ -277,8 +276,6 @@ Enter the 9 digits after Liberia's country code. Use the number registered to yo
 <p class="note" style="margin-top:8px">Enter the name registered to the selected Mobile Money wallet.</p>
 </div>
 
-
-
 </div>
 </div>
 </div>
@@ -349,7 +346,7 @@ Continue securely using the selected payment method. maKlubo.com will not ask yo
 <div class="total">
 <div class="summary-line">
 <span>Total</span>
-<strong id="sumAmount">$7 USD</strong>
+<strong id="sumAmount">$7.00 USD</strong>
 </div>
 </div>
 
@@ -381,7 +378,7 @@ Payment confirmation will be verified by maKlubo.com's backend. A browser messag
 "use strict";
 
 const SUPABASE_URL = "https://jvvikokdhjzhqvjvppig.supabase.co";
-const SUPABASE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imp2dmlrb2tkaGp6aHF2anZwcGlnIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY3Mjk3MzEsImV4cCI6MjExMjMwNTczMX0.y6AW52KokuNWDiqyzMh4DIdale_eWJB5DJHhOeIrDKs";
+const SUPABASE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXAiLCJyZWYiOiJqdml2a29kaGp6aHF2anZwcGlnIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY3Mjk3MzEsImV4cCI6MjExMjMwNTczMX0.y6AW52KokuNWDiqyzMh4DIdale_eWJB5DJHhOeIrDKs";
 
 const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 const $ = id => document.getElementById(id);
@@ -407,9 +404,9 @@ function validPhone() {
 
 function isReady() {
   if (!currentUser || !$("terms").checked) return false;
-  if (selectedMethod() === "card") return true;
+  if (selectedMethod() === "card") return false;
 
-  return !!selectedProvider()
+  return selectedProvider() === "lonestar"
     && validPhone()
     && $("payerName").value.trim().length >= 2;
 }
@@ -429,14 +426,13 @@ function updateSummary() {
     method === "card" ? "Credit / Debit Card" : "Mobile Money";
 
   $("sumProvider").textContent =
-    provider === "orange" ? "Orange Money" :
+    provider === "orange" ? "Orange Money (unavailable)" :
     provider === "lonestar" ? "Lonestar Cell MTN" :
-    method === "card" ? "Hosted checkout not connected" :
+    method === "card" ? "Card payments coming soon" :
     "Not selected";
 
   $("sumAmount").textContent = formatSelectedAmount();
   $("payButton").textContent = "Continue to Payment — " + formatSelectedAmount();
-
 }
 
 function updateSections() {
@@ -446,7 +442,7 @@ function updateSections() {
   $("cardSection").hidden = method !== "card";
 
   $("phoneSection").hidden =
-    method !== "mobile" || !selectedProvider();
+    method !== "mobile" || selectedProvider() !== "lonestar";
 
   $("payButton").disabled = !isReady();
 
@@ -484,7 +480,6 @@ async function initializeCheckout() {
 
   currentUser = data.session.user;
 
-  // Confirm the exemption with a server-side role check.
   const { data: isSuperAdmin, error: roleCheckError } = await db.rpc("maklubo_is_super_admin");
   if (!roleCheckError && isSuperAdmin === true) {
     $("checkoutLayout").hidden = true;
@@ -509,6 +504,7 @@ async function initializeCheckout() {
       "We could not check your existing payment request. Please refresh and try again.",
       "error"
     );
+    $("payButton").disabled = true;
     return;
   }
 
@@ -518,6 +514,7 @@ async function initializeCheckout() {
       "warning"
     );
     $("payButton").disabled = true;
+    $("payButton").textContent = "Payment awaiting confirmation";
   }
 }
 
@@ -531,9 +528,7 @@ async function submitPayment() {
 
   if (!isReady()) {
     showResult(
-      selectedMethod() === "mobile"
-        ? "Choose a Mobile Money provider, enter the wallet holder's name and 9-digit phone number, and accept the terms."
-        : "Accept the subscription terms before continuing.",
+      "Choose Lonestar Cell MTN, enter the wallet holder's name and 9-digit phone number, and accept the terms.",
       "error"
     );
     return;
@@ -545,26 +540,20 @@ async function submitPayment() {
 
   try {
     const plan = selectedPlan();
-    const method = selectedMethod();
-    const provider = method === "mobile"
-      ? (selectedProvider() === "orange" ? "Orange Money" : "Lonestar Cell MTN")
-      : "card";
 
     const requestBody = {
       plan,
       amount_usd: amount(),
       currency: "USD",
       amount_requested: amount(),
-      payment_method: method === "mobile" ? "mobile_money" : "credit_debit_card",
-      provider_name: provider,
-      payer_name: method === "mobile" ? $("payerName").value.trim() : null,
-      payer_phone: method === "mobile" ? "+231" + $("phone").value.trim() : null,
+      payment_method: "mobile_money",
+      provider_name: "Lonestar Cell MTN",
+      payer_name: $("payerName").value.trim(),
+      payer_phone: "+231" + $("phone").value.trim(),
       success_url: new URL("subscription-management.html?payment=success", window.location.href).href,
       cancel_url: new URL("subscription-checkout.html?payment=cancelled", window.location.href).href
     };
 
-    // The Edge Function must create the payment with the provider server-side.
-    // Never send card numbers, expiry dates, CVV, or provider secrets from this page.
     const { data, error } = await db.functions.invoke(
       "create-subscription-payment",
       { body: requestBody }
@@ -587,12 +576,12 @@ async function submitPayment() {
       return;
     }
 
-    if (data.payment_id || ["pending", "processing", "requires_action"].includes(data.status)) {
+    if (data.payment_id || ["pending", "processing", "requires_action", "queued", "submitting"].includes(data.status)) {
       showResult(
-        data.message || "Your payment request has been started. Follow the payment prompt sent by your provider. Your subscription will activate only after the payment provider confirms payment.",
+        data.message || "Your Lonestar payment request has been sent. Approve the prompt on your phone. Your subscription activates only after WinAggregator confirms successful payment.",
         "info"
       );
-      button.textContent = "Payment Request Started";
+      button.textContent = "Awaiting payment confirmation";
       button.disabled = true;
       return;
     }
@@ -603,8 +592,6 @@ async function submitPayment() {
 
     let message = error.message || "We could not start your payment. Please try again later.";
 
-    // Supabase may wrap a non-2xx Edge Function response. Read its JSON
-    // message so the customer sees the real safe status, not a generic error.
     if (error.context && typeof error.context.json === "function") {
       try {
         const details = await error.context.json();
@@ -630,12 +617,6 @@ document.querySelectorAll('[name="provider"]')
   .forEach(el => {
     el.addEventListener("change", () => {
       clearResult();
-
-      $("phone").placeholder =
-        selectedProvider() === "orange"
-          ? "Orange Money number"
-          : "Lonestar MTN number";
-
       updateSections();
     });
   });
