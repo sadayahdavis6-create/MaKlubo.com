@@ -146,6 +146,14 @@ async function loadSellerBoostStatus(){
    .limit(10);
   if(error)throw error;
   const records=boosts||[];
+  const {data:paymentRequests,error:paymentError}=await db.from("klubo_verified_payment_requests")
+   .select("status,provider_status,provider_payload,verified_at,created_at")
+   .eq("seller_id",session.user.id)
+   .order("created_at",{ascending:false})
+   .limit(5);
+  if(paymentError) console.warn("Could not load recent verified payment requests:",paymentError);
+  const latestPayment=(paymentRequests||[])[0];
+  const latestEnvironment=latestPayment?.provider_payload?.response?.environment;
   const now=Date.now();
   const active=records.find(item=>item.status==="active"&&item.ends_at&&new Date(item.ends_at).getTime()>now&&(!item.starts_at||new Date(item.starts_at).getTime()<=now));
   const pending=records.find(item=>["pending","awaiting_provider","initiated"].includes(item.status));
@@ -159,6 +167,8 @@ async function loadSellerBoostStatus(){
    status.textContent="Your promotion payment is awaiting provider confirmation. Your promotion will start only after payment is securely verified.";
   }else if(latest&&latest.status==="active"&&endDate(latest)&&endDate(latest).getTime()<=now){
    status.textContent="Your previous maKlubo Verified promotion expired on "+endDate(latest).toLocaleDateString()+".";
+  }else if(latestPayment?.status==="succeeded" && latestEnvironment==="test"){
+   status.textContent="✓ Test payment successful. Your maKlubo Verified promotion has NOT been activated because this was a test payment. Live promotion activation will be available after merchant approval and live-payment testing.";
   }else if(!records.length){
    status.textContent="Your shop does not have an active maKlubo Verified promotion.";
   }else{
