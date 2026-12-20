@@ -194,9 +194,11 @@ $("preparePayment").addEventListener("click", async () => {
    body:JSON.stringify(payload)
   });
   const result=await response.json();
-  if(!response.ok||!result.success)throw new Error(result.error||result.message||"Could not prepare the payment request.");
-  $("sellerBoostStatus").textContent="Payment reference: "+result.payment_request.transaction_reference+". Request saved as awaiting provider connection. No money has been charged and your promotion is not active.";
-  button.textContent="Request Prepared";
+  if(!response.ok||!result.success)throw new Error(result.error||result.message||("Payment request failed (HTTP "+response.status+")."));
+  const providerStatus=result.status||result.payment_request?.provider_status||"queued";
+  const reference=result.payment_request?.transaction_reference||result.payment_request?.id||result.payment_id||"created";
+  $("sellerBoostStatus").textContent="WinAggregator accepted your test payment request. Reference: "+reference+". Provider status: "+providerStatus+". This is not a completed payment. Follow any test instructions from WinAggregator; maKlubo Verified activates only after a verified successful payment webhook.";
+  button.textContent="Test Request Sent";
  }catch(error){
   console.error("maKlubo Verified payment preparation failed:",error);
   $("sellerBoostStatus").textContent=error.message||"Could not prepare your payment request. Please try again.";
