@@ -266,7 +266,7 @@ autocomplete="tel-national" maxlength="9"
 placeholder="Enter Orange Money number">
 </div>
 <p id="orangePhoneHint" class="note" style="margin-top:8px">
-Enter a 9-digit Orange number beginning with 760–769, 770, 772, or 775–779.
+Enter a 9-digit Orange number beginning with 760, 761, 770, 772, or 775–779.
 </p>
 </div>
 
@@ -422,10 +422,10 @@ function validPhone(inputId, provider) {
 
   const prefix = input.value.trim().slice(0, 3);
   if (provider === "orange") {
-    return /^76\d$|^770$|^772$|^77[5-9]$/.test(prefix);
+    return /^(760|761|770|772|775|776|777|778|779)$/.test(prefix);
   }
   if (provider === "lonestar") {
-    return /^(555|880|881|886|887|888)$/.test(prefix);
+    return /^(555|880|881|886|887|888|889)$/.test(prefix);
   }
   return false;
 }
