@@ -480,6 +480,24 @@ footer{padding:25px;color:var(--muted);font-size:11px;text-align:center}
         </div>
         <p class="muted" style="font-size:12px">Cancelled promotions: <strong id="verifiedCancelledPromotions">—</strong> · Last checked: <strong id="verifiedReportMeasuredAt">—</strong></p>
       </div>
+      <div class="panel" id="complimentaryPromotionPanel" hidden>
+        <div class="panel-head">
+          <div>
+            <h3>Complimentary Business Promotions</h3>
+            <p class="muted" style="font-size:12px;margin-top:4px">Super Administrator only. Promote a business free of charge without requiring a seller subscription. No payment request or seller notification is created.</p>
+          </div>
+          <button class="btn secondary" type="button" onclick="loadVisibilityCandidates()">↻ Refresh Businesses</button>
+        </div>
+        <input class="search" id="complimentaryPromotionSearch" placeholder="Search business, seller, phone or location..." oninput="renderVisibilityCandidates()">
+        <div class="table-wrap" style="margin-top:14px">
+          <table>
+            <thead><tr><th>BUSINESS</th><th>OWNER</th><th>PHONE</th><th>LOCATION</th><th>CURRENT PROMOTION</th><th>ACTION</th></tr></thead>
+            <tbody id="complimentaryPromotionTable">
+              <tr><td colspan="6" class="empty">Business list will load when this section opens.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
       <div class="panel">
         <div class="panel-head">
           <h3>Seller Promotions <span id="boostRecordCount" class="muted">(—)</span></h3>
@@ -615,6 +633,7 @@ let currentRole = null;
 let sellersData = [];
 let paymentsData = [];
 let visibilityBoostsData = [];
+let visibilityCandidatesData = [];
 let mamakluboVerifiedPaymentsData = [];
 let adminsData = [];
 let messageTimer = null;
@@ -755,6 +774,8 @@ async function initializeAdmin() {
       currentRole === "super_admin" ? "SUPER ADMINISTRATOR" : "ADMINISTRATOR";
 
     const isSuperAdmin = currentRole === "super_admin";
+    const complimentaryPanel = document.getElementById("complimentaryPromotionPanel");
+    if (complimentaryPanel) complimentaryPanel.hidden = !isSuperAdmin;
     document.getElementById("adminShortcut").style.display = isSuperAdmin ? "block" : "none";
     document.getElementById("adminsNav").style.display = isSuperAdmin ? "flex" : "none";
     document.getElementById("notificationsNav").style.display = isSuperAdmin ? "flex" : "none";
@@ -796,7 +817,11 @@ function showPage(name) {
   if(name === "overview") loadOverview();
   if(name === "sellers" || name === "subscriptions") loadSellers();
   if(name === "payments") loadPayments();
-  if(name === "visibility") { loadVisibilityBoosts(); loadVisibilityReport(); }
+  if(name === "visibility") {
+    loadVisibilityBoosts();
+    loadVisibilityReport();
+    if(currentRole === "super_admin") loadVisibilityCandidates();
+  }
   if(name === "verified-payments") loadmaKluboVerifiedPayments();
   if(name === "admins") loadAdmins();
 }
@@ -1246,6 +1271,71 @@ function renderPayments() {
    }
  }
 
+ async function loadVisibilityCandidates() {
+   const body = document.getElementById("complimentaryPromotionTable");
+   if (currentRole !== "super_admin") {
+     body.innerHTML = '<tr><td colspan="6" class="empty">Only the Super Administrator can grant complimentary promotions.</td></tr>';
+     return;
+   }
+   body.innerHTML = '<tr><td colspan="6" class="loader">Loading businesses...</td></tr>';
+   try {
+     const data = await adminRequest("list_visibility_candidates");
+     visibilityCandidatesData = Array.isArray(data.sellers) ? data.sellers : [];
+     renderVisibilityCandidates();
+   } catch(error) {
+     body.innerHTML = '<tr><td colspan="6" class="empty">' + escapeHTML(error.message || "Could not load businesses.") + '</td></tr>';
+     showMessage(error.message || "Could not load businesses for complimentary promotion.", "error");
+   }
+ }
+
+ function renderVisibilityCandidates() {
+   const body = document.getElementById("complimentaryPromotionTable");
+   if (!body || currentRole !== "super_admin") return;
+   const term = (document.getElementById("complimentaryPromotionSearch")?.value || "").trim().toLowerCase();
+   const filtered = visibilityCandidatesData.filter(s =>
+     [s.shop_name,s.name,s.phone,s.location].some(value => String(value || "").toLowerCase().includes(term))
+   );
+   if (!filtered.length) {
+     body.innerHTML = '<tr><td colspan="6" class="empty">No matching businesses found.</td></tr>';
+     return;
+   }
+   body.innerHTML = filtered.map(s => {
+     const status = String(s.current_promotion_status || "").toLowerCase();
+     const active = s.promotion_unavailable === true && status === "active";
+     const pending = s.promotion_unavailable === true && status === "pending";
+     const promotionLabel = active
+       ? "Complimentary maKlubo Verified"
+       : pending ? "Payment pending" : status === "cancelled" ? "Cancelled" : status === "expired" ? "Expired" : "Not promoted";
+     const action = active
+       ? '<button class="btn danger" type="button" onclick="cancelVisibilityBoost(\'' + escapeHTML(s.id) + '\',\'' + escapeHTML(s.shop_name || s.name || "business") + '\')">Cancel Promotion</button>'
+       : pending
+         ? '<span class="muted">Await payment result</span>'
+         : '<button class="btn success" type="button" onclick="grantComplimentaryVisibilityBoost(\'' + escapeHTML(s.id) + '\',\'' + escapeHTML(s.shop_name || s.name || "business") + '\')">Promote Free</button>';
+     return '<tr>' +
+       '<td><strong>' + escapeHTML(s.shop_name || "Unknown business") + '</strong></td>' +
+       '<td>' + escapeHTML(s.name || "—") + '</td>' +
+       '<td>' + escapeHTML(s.phone || "—") + '</td>' +
+       '<td>' + escapeHTML(s.location || "—") + '</td>' +
+       '<td>' + statusBadge(active ? "active" : pending ? "pending" : status || "not promoted") + '<br><span class="muted">' + escapeHTML(promotionLabel) + '</span></td>' +
+       '<td>' + action + '</td></tr>';
+   }).join("");
+ }
+
+ async function grantComplimentaryVisibilityBoost(sellerId, shopName) {
+   if (currentRole !== "super_admin") {
+     showMessage("Only the Super Administrator can grant complimentary promotions.", "error");
+     return;
+   }
+   if (!confirm("Promote " + shopName + " with free maKlubo Verified visibility? No seller subscription or payment is required. You can cancel the promotion at any time.")) return;
+   try {
+     const result = await adminRequest("grant_complimentary_visibility_boost", {seller_id:sellerId});
+     showMessage(result.message || shopName + " is now maKlubo Verified free of charge.");
+     await Promise.all([loadVisibilityBoosts(), loadVisibilityCandidates(), loadVisibilityReport()]);
+   } catch(error) {
+     showMessage(error.message || "Could not promote this business.", "error");
+   }
+ }
+
  function renderVisibilityBoosts() {
    const term = (document.getElementById("boostSearch")?.value || "").toLowerCase();
    const filtered = visibilityBoostsData.filter(b =>
@@ -1263,9 +1353,12 @@ function renderPayments() {
      const shownStatus = expired ? "expired" : b.status;
      const amount = b.plan === "monthly" ? 10 : b.plan === "yearly" ? 120 : "—";
      const canCancel = currentRole === "super_admin" && ["pending","active"].includes(b.status) && !expired;
+     const canPromoteAgain = currentRole === "super_admin" && (b.status === "cancelled" || b.status === "expired" || expired);
      const action = canCancel
        ? '<button class="btn danger" type="button" onclick="cancelVisibilityBoost(\'' + escapeHTML(b.id) + '\',\'' + escapeHTML(b.shop_name || b.seller_name || "seller") + '\')">Cancel Promotion</button>'
-       : '<span class="muted">—</span>';
+       : canPromoteAgain
+         ? '<button class="btn success" type="button" onclick="grantComplimentaryVisibilityBoost(\'' + escapeHTML(b.id) + '\',\'' + escapeHTML(b.shop_name || b.seller_name || "seller") + '\')">Promote Again</button>'
+         : '<span class="muted">—</span>';
      const paymentRecord = b.payment_submission_id
        ? "Subscription payment: " + b.payment_submission_id
        : b.verified_payment_request_id
@@ -1292,7 +1385,7 @@ function renderPayments() {
    try {
      await adminRequest("cancel_visibility_boost", {boost_id:boostId});
      showMessage("Promotion cancelled. Its verified marketplace priority has been removed.");
-     await loadVisibilityBoosts();
+     await Promise.all([loadVisibilityBoosts(), loadVisibilityCandidates(), loadVisibilityReport()]);
    } catch(error) {
      showMessage(error.message || "Could not cancel the promotion.", "error");
    }
