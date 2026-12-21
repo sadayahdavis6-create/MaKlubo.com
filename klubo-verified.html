@@ -39,7 +39,7 @@
 <label class="choice"><input type="radio" name="boostProvider" value="lonestar"><span class="choice-card provider-card"><span class="mtn">MTN</span><span><span class="provider-title">Lonestar Cell MTN</span><div class="provider-sub">Mobile Money</div></span></span></label>
 </div>
 <div id="walletFields" hidden>
-<div class="field"><label for="walletPhone">Mobile Money number</label><div class="phone"><span class="prefix">+231</span><input id="walletPhone" type="tel" inputmode="numeric" maxlength="9" placeholder="9-digit wallet number"></div><p class="small">Enter the 9 digits after +231. Use the number registered to your wallet.</p></div>
+<div class="field"><label for="walletPhone">Mobile Money number</label><div class="phone"><span class="prefix">+231</span><input id="walletPhone" type="tel" inputmode="numeric" maxlength="10" placeholder="9-digit wallet number (or local 0 prefix)"></div><p class="small" id="walletPhoneHint">Enter the 9 digits after +231. You may include the local leading 0.</p></div>
 <div class="field"><label for="walletName">Wallet account holder name</label><input id="walletName" type="text" maxlength="100" placeholder="Name registered to the wallet"></div>
 </div>
 </div>
@@ -84,7 +84,26 @@ function update(){
  $("sumProvider").textContent=method==="card"?"Hosted card checkout":provider==="orange"?"Orange Money":provider==="lonestar"?"Lonestar Cell MTN":"Not selected";
 }
 document.querySelectorAll('[name="boostPlan"],[name="boostMethod"],[name="boostProvider"]').forEach(el=>el.addEventListener("change",update));
-$("walletPhone").addEventListener("input",()=>{$("walletPhone").value=$("walletPhone").value.replace(/\D/g,"").slice(0,9)});
+function normalizedBoostPhone(value){
+ let digits=String(value||"").replace(/\D/g,"");
+ if(digits.length===10&&digits.startsWith("0"))digits=digits.slice(1);
+ return digits;
+}
+function validBoostPhone(provider){
+ const digits=normalizedBoostPhone($("walletPhone").value);
+ if(!/^\d{9}$/.test(digits))return false;
+ const prefix=digits.slice(0,3);
+ return provider==="orange"
+  ? /^(760|761|770|771|772|775|776|777|778|779)$/.test(prefix)
+  : /^(555|880|881|886|887|888|889)$/.test(prefix);
+}
+$("walletPhone").addEventListener("input",()=>{
+ $("walletPhone").value=$("walletPhone").value.replace(/\D/g,"").slice(0,10);
+ const provider=checked("boostProvider");
+ $("walletPhoneHint").textContent=provider
+  ? (validBoostPhone(provider)?"Phone number format looks valid.":"Check the number and selected wallet prefix.")
+  : "Choose your wallet provider first.";
+});
 async function checkSuperAdminEligibility(session){
  const response=await fetch(SUPABASE_URL+"/functions/v1/create-klubo-verified-payment",{
   method:"POST",
@@ -182,7 +201,7 @@ $("preparePayment").addEventListener("click", async () => {
  const provider=checked("boostProvider");
  const plan=checked("boostPlan")||"monthly";
  if(method==="mobile"&&!provider){$("sellerBoostStatus").textContent="Please select Orange Money or Lonestar Cell MTN.";return;}
- if(method==="mobile"&&$("walletPhone").value.length!==9){$("sellerBoostStatus").textContent="Enter all 9 digits of your Liberia Mobile Money number.";return;}
+ if(method==="mobile"&&!validBoostPhone(provider)){$("sellerBoostStatus").textContent=provider==="orange"?"Enter a valid Orange Money number beginning 760, 761, 770, 771, 772, or 775–779.":"Enter a valid Lonestar Cell MTN number beginning 555, 880, 881, or 886–889.";return;}
  if(method==="mobile"&&$("walletName").value.trim().length<2){$("sellerBoostStatus").textContent="Enter the wallet account holder name.";return;}
  button.disabled=true;button.textContent="Preparing secure reference…";
  try{
@@ -195,7 +214,7 @@ $("preparePayment").addEventListener("click", async () => {
    ...(method==="mobile"?{
     provider_name:provider==="orange"?"Orange Money":"Lonestar Cell MTN",
     payer_name:$("walletName").value.trim(),
-    payer_phone:"+231"+$("walletPhone").value
+    payer_phone:"+231"+normalizedBoostPhone($("walletPhone").value)
    }:{})
   };
   const response=await fetch(SUPABASE_URL+"/functions/v1/create-klubo-verified-payment",{
