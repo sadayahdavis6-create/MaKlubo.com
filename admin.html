@@ -1369,7 +1369,7 @@ function renderPayments() {
      return '<tr>' +
        '<td><strong>' + escapeHTML(b.shop_name || "Unknown shop") + '</strong><br>' + escapeHTML(b.seller_name || "") + '<br><span class="muted">' + escapeHTML(b.seller_phone || "") + '</span></td>' +
        '<td>' + escapeHTML(b.plan || "—") + '</td>' +
-       '<td>' + (amount === "—" ? "—" : "$" + amount + " USD") + '</td>' +
+       '<td>' + (amount === "—" ? "—" : amount === "FREE" ? "FREE" : "$" + amount + " USD") + '</td>' +
        '<td>' + statusBadge(shownStatus) + '</td>' +
        '<td>' + niceDate(b.starts_at) + '</td>' +
        '<td>' + niceDate(b.ends_at) + '</td>' +
