@@ -1050,16 +1050,22 @@ async function loadSellerNotifications() {
     if (!currentUser) return;
     const list = $("sellerNotificationsList");
     const { data, error } = await db.from("seller_notifications")
-        .select("id,notification_type,title,message,related_order_id,is_read,created_at")
+        .select("id,notification_type,title,message,related_order_id,is_read,created_at,expires_at")
         .eq("seller_id", currentUser.id)
         .order("created_at", { ascending: false })
-        .limit(30);
+        .limit(100);
     if (error) {
         console.error("Seller notifications error:", error);
         if (list) list.innerHTML = '<p style="margin:0;color:#b42318;font-size:13px">Notifications could not be loaded. Please refresh the dashboard.</p>';
         return;
     }
-    sellerNotificationRows = data || [];
+    const now = Date.now();
+    sellerNotificationRows = (data || []).filter(item => {
+        const expiry = item.expires_at
+            ? new Date(item.expires_at).getTime()
+            : new Date(item.created_at).getTime() + 24 * 60 * 60 * 1000;
+        return Number.isFinite(expiry) && expiry > now;
+    }).slice(0, 30);
     renderSellerNotifications();
 }
 
