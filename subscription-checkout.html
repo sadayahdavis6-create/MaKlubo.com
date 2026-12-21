@@ -554,14 +554,46 @@ async function submitPayment() {
       cancel_url: new URL("subscription-checkout.html?payment=cancelled", window.location.href).href
     };
 
-    const { data, error } = await db.functions.invoke(
+    const { data: responseData, error } = await db.functions.invoke(
       "create-subscription-payment",
       { body: requestBody }
     );
 
-    if (error) throw error;
+    // Supabase Functions responses may be wrapped depending on SDK/runtime.
+    // Normalize both direct and nested JSON response shapes before checking status.
+    let data = responseData;
+    if (typeof data === "string") {
+      try { data = JSON.parse(data); } catch (_) {}
+    }
+    if (data && typeof data === "object" && data.data && typeof data.data === "object") {
+      data = data.data;
+    }
+
+    if (error) {
+      let details = null;
+      if (error.context && typeof error.context.json === "function") {
+        try { details = await error.context.json(); } catch (_) {}
+      }
+      // A provider request may have been created even if the client reports a
+      // transport/response parsing error. If the response confirms a request,
+      // show its pending state instead of inviting the seller to pay twice.
+      const confirmedRequest = details && (
+        details.payment_id || details.payment_request_id ||
+        ["queued", "pending", "processing", "submitting", "requires_action"].includes(details.status)
+      );
+      if (confirmedRequest) data = details;
+      else throw new Error(details?.message || error.message || "The secure payment service could not be reached.");
+    }
+
     if (!data || data.success === false) {
       throw new Error(data?.message || "The payment service could not start your payment.");
+    }
+
+    if (data.exempt === true) {
+      showResult(data.message || "Your administrator account has complimentary access.", "info");
+      button.textContent = "Complimentary access";
+      button.disabled = true;
+      return;
     }
 
     const checkoutUrl = data.checkout_url || data.redirect_url || data.payment_url;
@@ -576,7 +608,13 @@ async function submitPayment() {
       return;
     }
 
-    if (data.payment_id || ["pending", "processing", "requires_action", "queued", "submitting"].includes(data.status)) {
+    const paymentWasStarted = data.success === true && (
+      Boolean(data.payment_id) ||
+      Boolean(data.payment_request_id) ||
+      ["pending", "processing", "requires_action", "queued", "submitting"].includes(String(data.status || "").toLowerCase())
+    );
+
+    if (paymentWasStarted) {
       showResult(
         data.message || "Your Lonestar payment request has been sent. Approve the prompt on your phone. Your subscription activates only after WinAggregator confirms successful payment.",
         "info"
@@ -586,7 +624,7 @@ async function submitPayment() {
       return;
     }
 
-    throw new Error("The payment service response was incomplete. No subscription has been activated.");
+    throw new Error(data?.message || "The payment service response was incomplete. No new payment request was confirmed.");
   } catch (error) {
     console.error("Subscription payment initiation:", error);
 
