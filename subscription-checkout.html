@@ -638,7 +638,7 @@ async function submitPayment() {
       payment_method: method === "card" ? "credit_debit_card" : "mobile_money",
       provider_name: provider === "stripe" ? "Credit / Debit Card" :
         provider === "orange" ? "Orange Money" : "Lonestar Cell MTN",
-      provider_code: provider,
+      provider_code: provider === "lonestar" ? "mtn" : provider,
       payer_name: method === "mobile" ? $("payerName").value.trim() : "",
       payer_phone: method === "mobile" ? "+231" + selectedMobilePhone() : "",
       success_url: new URL("subscription-management.html?payment=success", window.location.href).href,
