@@ -1304,7 +1304,7 @@ function renderPayments() {
      const active = s.promotion_unavailable === true && status === "active";
      const pending = s.promotion_unavailable === true && status === "pending";
      const promotionLabel = active
-       ? "Complimentary maKlubo Verified"
+       ? (s.current_promotion_complimentary ? "Complimentary maKlubo Verified" : "Active payment-linked promotion")
        : pending ? "Payment pending" : status === "cancelled" ? "Cancelled" : status === "expired" ? "Expired" : "Not promoted";
      const action = active
        ? '<button class="btn danger" type="button" onclick="cancelVisibilityBoost(\'' + escapeHTML(s.id) + '\',\'' + escapeHTML(s.shop_name || s.name || "business") + '\')">Cancel Promotion</button>'
@@ -1351,7 +1351,7 @@ function renderPayments() {
    body.innerHTML = filtered.map(b => {
      const expired = b.status === "active" && b.ends_at && new Date(b.ends_at).getTime() <= Date.now();
      const shownStatus = expired ? "expired" : b.status;
-     const amount = b.plan === "monthly" ? 10 : b.plan === "yearly" ? 120 : "—";
+     const amount = b.complimentary ? "FREE" : b.plan === "monthly" ? 10 : b.plan === "yearly" ? 120 : "—";
      const canCancel = currentRole === "super_admin" && ["pending","active"].includes(b.status) && !expired;
      const canPromoteAgain = currentRole === "super_admin" && (b.status === "cancelled" || b.status === "expired" || expired);
      const action = canCancel
@@ -1359,11 +1359,13 @@ function renderPayments() {
        : canPromoteAgain
          ? '<button class="btn success" type="button" onclick="grantComplimentaryVisibilityBoost(\'' + escapeHTML(b.id) + '\',\'' + escapeHTML(b.shop_name || b.seller_name || "seller") + '\')">Promote Again</button>'
          : '<span class="muted">—</span>';
-     const paymentRecord = b.payment_submission_id
-       ? "Subscription payment: " + b.payment_submission_id
-       : b.verified_payment_request_id
-         ? "Verified payment: " + b.verified_payment_request_id
-         : "No linked payment";
+     const paymentRecord = b.complimentary
+       ? "Complimentary · Super Admin"
+       : b.payment_submission_id
+         ? "Subscription payment: " + b.payment_submission_id
+         : b.verified_payment_request_id
+           ? "Verified payment: " + b.verified_payment_request_id
+           : "No linked payment";
      return '<tr>' +
        '<td><strong>' + escapeHTML(b.shop_name || "Unknown shop") + '</strong><br>' + escapeHTML(b.seller_name || "") + '<br><span class="muted">' + escapeHTML(b.seller_phone || "") + '</span></td>' +
        '<td>' + escapeHTML(b.plan || "—") + '</td>' +
