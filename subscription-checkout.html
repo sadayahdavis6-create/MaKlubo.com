@@ -328,6 +328,7 @@ I agree to maKlubo.com's subscription terms and understand that the displayed am
 <button class="pay-button" id="payButton" disabled>
 Continue — $7 USD
 </button>
+<p class="note" id="readinessHint" role="status" aria-live="polite">Checking your sign-in and payment details…</p>
 
 </div>
 
@@ -505,7 +506,7 @@ function updateSections() {
     const number = $("orangePhone").value.trim();
     $("orangePhoneHint").textContent = number.length === 9 && !validPhone("orangePhone", "orange")
       ? "Enter a valid Orange number. You may type the local 0 first; it will be removed automatically after +231."
-      : "Enter a 9-digit Orange number beginning with 760, 761, 770, 772, or 775–779.";
+      : "Enter a 9-digit Orange number beginning with 760, 761, 770, 771, 772, or 775–779.";
   }
   if (provider === "lonestar") {
     const number = $("lonestarPhone").value.trim();
@@ -514,7 +515,19 @@ function updateSections() {
       : "Enter a 9-digit Lonestar number beginning with 555, 880, 881, or 886–889.";
   }
 
-  $("payButton").disabled = !isReady();
+  const ready = isReady();
+  $("payButton").disabled = !ready;
+  const hint = $("readinessHint");
+  if (hint) {
+    let message = "";
+    if (!currentUser) message = "Sign in to your seller account to continue.";
+    else if (!$("terms").checked) message = "Tick the subscription terms checkbox to enable payment.";
+    else if (method === "mobile" && !provider) message = "Choose Orange Money or Lonestar Cell MTN.";
+    else if (method === "mobile" && provider && !validPhone(provider === "orange" ? "orangePhone" : "lonestarPhone", provider)) message = provider === "orange" ? "Enter a valid Orange Money number (including 771) to continue." : "Enter a valid Lonestar Cell MTN number to continue.";
+    else if (method === "mobile" && $("payerName").value.trim().length < 2) message = "Enter the wallet account holder name.";
+    else if (ready) message = "Your details are ready. You can continue to secure payment.";
+    hint.textContent = message;
+  }
   updateSummary();
 }
 
