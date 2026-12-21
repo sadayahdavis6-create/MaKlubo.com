@@ -68,8 +68,8 @@ h2 {font-size:18px;margin-bottom:18px}
 .provider-logo {height:40px;min-width:65px;display:flex;align-items:center;justify-content:center}
 .orange-mark {color:#ff7900;font-size:18px;font-weight:900;letter-spacing:-1px}
 .mtn-mark {background:#ffcc00;color:#111;font-weight:900;font-size:15px;border-radius:50% 50% 45% 45%;padding:8px 10px}
-.provider-title {font-size:13px;font-weight:bold}
-.provider-sub {font-size:11px;color:var(--muted);margin-top:4px}
+.provider-title {display:block;font-size:13px;font-weight:bold;line-height:1.4}
+.provider-sub {display:block;font-size:11px;color:var(--muted);margin-top:4px;line-height:1.4}
 .field {margin-bottom:16px}
 .field label {display:block;font-size:13px;font-weight:bold;margin-bottom:8px}
 .field input {
@@ -288,9 +288,14 @@ Enter the 9 digits after Liberia's country code. Use the number registered to yo
   </div>
   <div class="card-preview-body">
     <p style="font-size:14px;line-height:1.6">
-      Pay your maKlubo.com subscription using a supported credit or debit card.
-      Card details are entered only on the payment provider's secure checkout page.
+      Pay your maKlubo.com subscription using a supported Visa or Mastercard.
+      Select Continue below. We will open the payment provider's secure hosted checkout, where the card number, expiry date and security code are entered.
     </p>
+    <div class="hosted-steps">
+      <div class="hosted-step"><span class="step-number">1</span><span>Continue to the secure payment provider page.</span></div>
+      <div class="hosted-step"><span class="step-number">2</span><span>Enter your card details on that provider page. maKlubo.com never collects or stores your card number or security code.</span></div>
+      <div class="hosted-step"><span class="step-number">3</span><span>Complete the payment. Your subscription activates only after the provider confirms success.</span></div>
+    </div>
     <div class="card-brands">
       <span class="card-brand">VISA</span>
       <span class="card-brand">Mastercard</span>
@@ -528,7 +533,9 @@ async function submitPayment() {
 
   if (!isReady()) {
     showResult(
-      "Choose Lonestar Cell MTN, enter the wallet holder's name and 9-digit phone number, and accept the terms.",
+      selectedMethod() === "card"
+        ? "Accept the subscription terms before continuing to secure card checkout."
+        : "Choose Orange Money or Lonestar Cell MTN, enter the wallet holder's name and 9-digit phone number, and accept the terms.",
       "error"
     );
     return;
@@ -619,7 +626,9 @@ async function submitPayment() {
 
     if (paymentWasStarted) {
       showResult(
-        data.message || "Your Lonestar payment request has been sent. Approve the prompt on your phone. Your subscription activates only after WinAggregator confirms successful payment.",
+        data.message || (provider === "orange"
+        ? "Your Orange Money payment request has been sent. Approve the prompt on your phone. Your subscription activates only after WinAggregator confirms successful payment."
+        : "Your Lonestar Cell MTN payment request has been sent. Approve the prompt on your phone. Your subscription activates only after WinAggregator confirms successful payment."),
         "info"
       );
       button.textContent = "Awaiting payment confirmation";
