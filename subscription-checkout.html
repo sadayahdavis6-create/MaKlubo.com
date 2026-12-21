@@ -265,8 +265,8 @@ Mobile Money
 autocomplete="tel-national" maxlength="9"
 placeholder="Enter Orange Money number">
 </div>
-<p class="note" style="margin-top:8px">
-Enter the 9 digits for the Orange Money wallet that will approve this payment.
+<p id="orangePhoneHint" class="note" style="margin-top:8px">
+Enter a 9-digit Orange number beginning with 760, 761, 770, 772, or 773–779.
 </p>
 </div>
 
@@ -278,8 +278,8 @@ Enter the 9 digits for the Orange Money wallet that will approve this payment.
 autocomplete="tel-national" maxlength="9"
 placeholder="Enter Lonestar Cell MTN number">
 </div>
-<p class="note" style="margin-top:8px">
-Enter the 9 digits for the Lonestar Cell MTN wallet that will approve this payment.
+<p id="lonestarPhoneHint" class="note" style="margin-top:8px">
+Enter a 9-digit Lonestar number beginning with 555, 880, 881, or 886–889.
 </p>
 </div>
 
@@ -416,9 +416,18 @@ const amount = () => PRICES[selectedPlan()];
 
 let currentUser = null;
 
-function validPhone(inputId) {
+function validPhone(inputId, provider) {
   const input = $(inputId);
-  return Boolean(input) && /^\d{9}$/.test(input.value.trim());
+  if (!input || !/^\d{9}$/.test(input.value.trim())) return false;
+
+  const prefix = input.value.trim().slice(0, 3);
+  const allowedPrefixes = provider === "orange"
+    ? ["760", "761", "770", "772", "773", "774", "775", "776", "777", "778", "779"]
+    : provider === "lonestar"
+      ? ["555", "880", "881", "886", "887", "888", "889"]
+      : [];
+
+  return allowedPrefixes.includes(prefix);
 }
 
 function selectedMobilePhone() {
@@ -435,7 +444,7 @@ function isReady() {
   const phoneId = provider === "orange" ? "orangePhone" :
     provider === "lonestar" ? "lonestarPhone" : "";
   return Boolean(phoneId)
-    && validPhone(phoneId)
+    && validPhone(phoneId, provider)
     && $("payerName").value.trim().length >= 2;
 }
 
@@ -484,6 +493,19 @@ function updateSections() {
     : provider === "lonestar"
       ? "Enter the name registered to the Lonestar Cell MTN wallet"
       : "Enter the name registered to the selected wallet";
+
+  if (provider === "orange") {
+    const number = $("orangePhone").value.trim();
+    $("orangePhoneHint").textContent = number.length === 9 && !validPhone("orangePhone", "orange")
+      ? "This does not match an Orange Liberia number prefix. Check the number and try again."
+      : "Enter a 9-digit Orange number beginning with 760, 761, 770, 772, or 773–779.";
+  }
+  if (provider === "lonestar") {
+    const number = $("lonestarPhone").value.trim();
+    $("lonestarPhoneHint").textContent = number.length === 9 && !validPhone("lonestarPhone", "lonestar")
+      ? "This does not match a Lonestar Cell MTN number prefix. Check the number and try again."
+      : "Enter a 9-digit Lonestar number beginning with 555, 880, 881, or 886–889.";
+  }
 
   $("payButton").disabled = !isReady();
   updateSummary();
