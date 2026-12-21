@@ -500,7 +500,7 @@ function updateSections() {
     const number = $("orangePhone").value.trim();
     $("orangePhoneHint").textContent = number.length === 9 && !validPhone("orangePhone", "orange")
       ? "This does not match an Orange Liberia number prefix. Check the number and try again."
-      : "Enter a 9-digit Orange number beginning with 760, 761, 770, 772, or 773–779.";
+      : "Enter a 9-digit Orange number beginning with 760, 761, 770, 772, or 775–779.";
   }
   if (provider === "lonestar") {
     const number = $("lonestarPhone").value.trim();
