@@ -558,7 +558,7 @@ async function initializeCheckout() {
     await db.from("subscription_payment_submissions")
       .select("id,status")
       .eq("seller_id", currentUser.id)
-      .in("provider_code", ["mtn_momo", "orange_money", "stripe"])
+      .in("provider_code", ["mtn_momo", "orange_money", "card"])
       .in("status", ["initiated", "pending"])
       .limit(1);
 
