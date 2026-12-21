@@ -1414,7 +1414,7 @@ async function loadSellerNotificationHistory() {
     const rows = data || [];
     const grouped = new Map();
     for (const row of rows) {
-      const key = row.title + "\\n" + row.message + "\\n" + row.created_at;
+      const key = row.title + "|" + row.message + "|" + new Date(row.created_at).toISOString().slice(0, 16);
       if (!grouped.has(key)) grouped.set(key, { ...row, ids: [], recipients: 0 });
       const group = grouped.get(key);
       group.ids.push(row.id);
@@ -1429,16 +1429,14 @@ async function loadSellerNotificationHistory() {
       const expires = item.expires_at || new Date(new Date(item.created_at).getTime() + 86400000).toISOString();
       return '<tr><td><strong>' + escapeHTML(item.title || "Announcement") + '</strong><br><span class="muted">' + escapeHTML(item.message || "") + '</span></td>' +
         '<td>' + niceDate(item.created_at) + '</td><td>' + niceDate(expires) + '</td><td>' + item.recipients + '</td>' +
-        '<td><button class="btn danger" type="button" onclick="deleteSellerAnnouncement(' + JSON.stringify(item.ids) + ')">Delete</button></td></tr>';
+        '<td><button class="btn danger" type="button" onclick="deleteSellerAnnouncement(\x27\x27 + item.ids.join(\x27,\x27) + \x27\x27)">Delete</button></td></tr>';
     }).join("");
   } catch (error) {
     body.innerHTML = '<tr><td colspan="5" class="empty">' + escapeHTML(error.message || "Could not load announcements.") + '</td></tr>';
   }
 }
 
-async function deleteSellerAnnouncement(ids) {
-  if (currentRole !== "super_admin") return;
-  if (!Array.isArray(ids) || !ids.length) return;
+async function deleteSellerAnnouncement(idList) {\n  if (currentRole !== "super_admin") return;\n  const ids = String(idList || "").split(",").filter(Boolean);\n  if (!ids.length) return;
   if (!confirm("Delete this announcement from all seller dashboards? This cannot be undone.")) return;
   try {
     const { error } = await db.from("seller_notifications").delete().in("id", ids);
