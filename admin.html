@@ -1266,6 +1266,11 @@ function renderPayments() {
      const action = canCancel
        ? '<button class="btn danger" type="button" onclick="cancelVisibilityBoost(\'' + escapeHTML(b.id) + '\',\'' + escapeHTML(b.shop_name || b.seller_name || "seller") + '\')">Cancel Promotion</button>'
        : '<span class="muted">—</span>';
+     const paymentRecord = b.payment_submission_id
+       ? "Subscription payment: " + b.payment_submission_id
+       : b.verified_payment_request_id
+         ? "Verified payment: " + b.verified_payment_request_id
+         : "No linked payment";
      return '<tr>' +
        '<td><strong>' + escapeHTML(b.shop_name || "Unknown shop") + '</strong><br>' + escapeHTML(b.seller_name || "") + '<br><span class="muted">' + escapeHTML(b.seller_phone || "") + '</span></td>' +
        '<td>' + escapeHTML(b.plan || "—") + '</td>' +
@@ -1273,7 +1278,7 @@ function renderPayments() {
        '<td>' + statusBadge(shownStatus) + '</td>' +
        '<td>' + niceDate(b.starts_at) + '</td>' +
        '<td>' + niceDate(b.ends_at) + '</td>' +
-       '<td>' + (b.payment_submission_id ? escapeHTML(b.payment_submission_id) : "No linked payment") + '</td>' +
+       '<td>' + escapeHTML(paymentRecord) + '</td>' +
        '<td>' + action + '</td></tr>';
    }).join("");
  }
