@@ -1427,16 +1427,23 @@ async function loadSellerNotificationHistory() {
     }
     body.innerHTML = announcements.map(item => {
       const expires = item.expires_at || new Date(new Date(item.created_at).getTime() + 86400000).toISOString();
+      const deleteIds = item.ids.join(",");
       return '<tr><td><strong>' + escapeHTML(item.title || "Announcement") + '</strong><br><span class="muted">' + escapeHTML(item.message || "") + '</span></td>' +
         '<td>' + niceDate(item.created_at) + '</td><td>' + niceDate(expires) + '</td><td>' + item.recipients + '</td>' +
-        '<td><button class="btn danger" type="button" onclick="deleteSellerAnnouncement(\x27\x27 + item.ids.join(\x27,\x27) + \x27\x27)">Delete</button></td></tr>';
+        '<td><button class="btn danger" type="button" data-delete-announcement="' + escapeHTML(deleteIds) + '">Delete</button></td></tr>';
     }).join("");
+    body.querySelectorAll("[data-delete-announcement]").forEach(button => {
+      button.addEventListener("click", () => deleteSellerAnnouncement(button.dataset.deleteAnnouncement));
+    });
   } catch (error) {
     body.innerHTML = '<tr><td colspan="5" class="empty">' + escapeHTML(error.message || "Could not load announcements.") + '</td></tr>';
   }
 }
 
-async function deleteSellerAnnouncement(idList) {\n  if (currentRole !== "super_admin") return;\n  const ids = String(idList || "").split(",").filter(Boolean);\n  if (!ids.length) return;
+async function deleteSellerAnnouncement(idList) {
+  if (currentRole !== "super_admin") return;
+  const ids = String(idList || "").split(",").filter(Boolean);
+  if (!ids.length) return;
   if (!confirm("Delete this announcement from all seller dashboards? This cannot be undone.")) return;
   try {
     const { error } = await db.from("seller_notifications").delete().in("id", ids);
