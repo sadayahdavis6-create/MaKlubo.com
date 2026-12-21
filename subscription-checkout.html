@@ -262,11 +262,11 @@ Mobile Money
 <div class="phone-wrap">
 <span class="prefix">+231</span>
 <input id="orangePhone" type="tel" inputmode="numeric"
-autocomplete="tel-national" maxlength="9"
+autocomplete="tel-national" maxlength="10"
 placeholder="Enter Orange Money number">
 </div>
 <p id="orangePhoneHint" class="note" style="margin-top:8px">
-Enter a 9-digit Orange number beginning with 760, 761, 770, 772, or 775–779.
+Enter your Orange number after +231 (for example, 77...). You may include the local leading 0.
 </p>
 </div>
 
@@ -275,11 +275,11 @@ Enter a 9-digit Orange number beginning with 760, 761, 770, 772, or 775–779.
 <div class="phone-wrap">
 <span class="prefix">+231</span>
 <input id="lonestarPhone" type="tel" inputmode="numeric"
-autocomplete="tel-national" maxlength="9"
+autocomplete="tel-national" maxlength="10"
 placeholder="Enter Lonestar Cell MTN number">
 </div>
 <p id="lonestarPhoneHint" class="note" style="margin-top:8px">
-Enter a 9-digit Lonestar number beginning with 555, 880, 881, or 886–889.
+Enter your Lonestar number after +231 (for example, 88... or 555...). You may include the local leading 0.
 </p>
 </div>
 
@@ -416,11 +416,18 @@ const amount = () => PRICES[selectedPlan()];
 
 let currentUser = null;
 
+function normalizedWalletDigits(value) {
+  let digits = String(value || "").replace(/\D/g, "");
+  if (digits.length === 10 && digits.startsWith("0")) digits = digits.slice(1);
+  return digits;
+}
+
 function validPhone(inputId, provider) {
   const input = $(inputId);
-  if (!input || !/^\d{9}$/.test(input.value.trim())) return false;
+  const digits = input ? normalizedWalletDigits(input.value) : "";
+  if (!/^\d{9}$/.test(digits)) return false;
 
-  const prefix = input.value.trim().slice(0, 3);
+  const prefix = digits.slice(0, 3);
   if (provider === "orange") {
     return /^(760|761|770|772|775|776|777|778|779)$/.test(prefix);
   }
@@ -499,13 +506,13 @@ function updateSections() {
   if (provider === "orange") {
     const number = $("orangePhone").value.trim();
     $("orangePhoneHint").textContent = number.length === 9 && !validPhone("orangePhone", "orange")
-      ? "This does not match an Orange Liberia number prefix. Check the number and try again."
+      ? "Enter a valid Orange number. You may type the local 0 first; it will be removed automatically after +231."
       : "Enter a 9-digit Orange number beginning with 760, 761, 770, 772, or 775–779.";
   }
   if (provider === "lonestar") {
     const number = $("lonestarPhone").value.trim();
     $("lonestarPhoneHint").textContent = number.length === 9 && !validPhone("lonestarPhone", "lonestar")
-      ? "This does not match a Lonestar Cell MTN number prefix. Check the number and try again."
+      ? "Enter a valid Lonestar number. You may type the local 0 first; it will be removed automatically after +231."
       : "Enter a 9-digit Lonestar number beginning with 555, 880, 881, or 886–889.";
   }
 
@@ -741,7 +748,7 @@ document.querySelectorAll('[name="provider"]')
 ["orangePhone", "lonestarPhone", "payerName"].forEach(id => {
   $(id).addEventListener("input", () => {
     if (id === "orangePhone" || id === "lonestarPhone") {
-      $(id).value = $(id).value.replace(/\D/g, "").slice(0, 9);
+      $(id).value = $(id).value.replace(/\D/g, "").slice(0, 10);
     }
 
     clearResult();
