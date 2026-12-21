@@ -538,7 +538,12 @@ footer{padding:25px;color:var(--muted);font-size:11px;text-align:center}
           <div id="sellerBroadcastStatus" role="status" aria-live="polite" style="font-size:12px;margin:10px 0"></div><button class="btn" id="sendSellerBroadcastBtn" type="submit">📢 Send to All Sellers</button>
         </form>
       </div>
-      <div class="panel"><div class="panel-head"><h3>Delivery information</h3></div><p class="muted" style="font-size:13px;line-height:1.7">Messages are saved as dashboard notifications for each seller. They are not SMS, email, or WhatsApp messages. Sellers will see them when they open or refresh their seller dashboard.</p></div>
+      <div class="panel">
+        <div class="panel-head"><h3>Manage Sent Notifications</h3><button class="btn secondary" type="button" onclick="loadSellerNotificationHistory()">↻ Refresh</button></div>
+        <p class="muted" style="font-size:12px;margin-bottom:14px">Announcements remain visible on seller dashboards for 24 hours from delivery. You can delete any announcement earlier.</p>
+        <div class="table-wrap"><table><thead><tr><th>TITLE / MESSAGE</th><th>DELIVERED</th><th>EXPIRES</th><th>RECIPIENTS</th><th>ACTION</th></tr></thead><tbody id="sellerNotificationHistoryTable"><tr><td colspan="5" class="empty">Loading sent announcements...</td></tr></tbody></table></div>
+      </div>
+      <div class="panel"><div class="panel-head"><h3>Delivery information</h3></div><p class="muted" style="font-size:13px;line-height:1.7">Messages are saved as dashboard notifications for each seller. They are not SMS, email, or WhatsApp messages. Sellers see them when they open or refresh their seller dashboard. Each announcement automatically disappears after 24 hours.</p></div>
     </section>
 
     <!-- ADMINISTRATORS -->
@@ -824,6 +829,7 @@ function showPage(name) {
   }
   if(name === "verified-payments") loadmaKluboVerifiedPayments();
   if(name === "admins") loadAdmins();
+  if(name === "notifications") loadSellerNotificationHistory();
 }
 
 document.querySelectorAll(".nav-btn[data-page]").forEach(button => {
@@ -1394,6 +1400,57 @@ function renderPayments() {
  }
 
 // SELLER ANNOUNCEMENTS
+async function loadSellerNotificationHistory() {
+  const body = document.getElementById("sellerNotificationHistoryTable");
+  if (!body || currentRole !== "super_admin") return;
+  body.innerHTML = '<tr><td colspan="5" class="loader">Loading announcements...</td></tr>';
+  try {
+    const { data, error } = await db.from("seller_notifications")
+      .select("id,title,message,created_at,expires_at,seller_id")
+      .eq("notification_type", "admin_message")
+      .order("created_at", { ascending: false })
+      .limit(500);
+    if (error) throw error;
+    const rows = data || [];
+    const grouped = new Map();
+    for (const row of rows) {
+      const key = row.title + "\\n" + row.message + "\\n" + row.created_at;
+      if (!grouped.has(key)) grouped.set(key, { ...row, ids: [], recipients: 0 });
+      const group = grouped.get(key);
+      group.ids.push(row.id);
+      group.recipients++;
+    }
+    const announcements = [...grouped.values()];
+    if (!announcements.length) {
+      body.innerHTML = '<tr><td colspan="5" class="empty">No announcements have been sent.</td></tr>';
+      return;
+    }
+    body.innerHTML = announcements.map(item => {
+      const expires = item.expires_at || new Date(new Date(item.created_at).getTime() + 86400000).toISOString();
+      return '<tr><td><strong>' + escapeHTML(item.title || "Announcement") + '</strong><br><span class="muted">' + escapeHTML(item.message || "") + '</span></td>' +
+        '<td>' + niceDate(item.created_at) + '</td><td>' + niceDate(expires) + '</td><td>' + item.recipients + '</td>' +
+        '<td><button class="btn danger" type="button" onclick="deleteSellerAnnouncement(' + JSON.stringify(item.ids) + ')">Delete</button></td></tr>';
+    }).join("");
+  } catch (error) {
+    body.innerHTML = '<tr><td colspan="5" class="empty">' + escapeHTML(error.message || "Could not load announcements.") + '</td></tr>';
+  }
+}
+
+async function deleteSellerAnnouncement(ids) {
+  if (currentRole !== "super_admin") return;
+  if (!Array.isArray(ids) || !ids.length) return;
+  if (!confirm("Delete this announcement from all seller dashboards? This cannot be undone.")) return;
+  try {
+    const { error } = await db.from("seller_notifications").delete().in("id", ids);
+    if (error) throw error;
+    showMessage("Announcement deleted from seller dashboards.");
+    await loadSellerNotificationHistory();
+  } catch (error) {
+    showMessage(error.message || "Could not delete this announcement.", "error");
+  }
+}
+
+
 async function sendSellerBroadcast(event) {
   event.preventDefault();
   if (currentRole !== "super_admin") {
@@ -1427,7 +1484,8 @@ async function sendSellerBroadcast(event) {
       notification_type: "admin_message",
       title: title,
       message: message,
-      sent_by: currentUser.id
+      sent_by: currentUser.id,
+      expires_at: new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString()
     }));
     const { error } = await db.from("seller_notifications").insert(notifications);
     if (error) throw error;
