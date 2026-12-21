@@ -437,8 +437,8 @@ function validPhone(inputId, provider) {
 
 function selectedMobilePhone() {
   const provider = selectedProvider();
-  if (provider === "orange") return $("orangePhone").value.trim();
-  if (provider === "lonestar") return $("lonestarPhone").value.trim();
+  if (provider === "orange") return normalizedWalletDigits($("orangePhone").value);
+  if (provider === "lonestar") return normalizedWalletDigits($("lonestarPhone").value);
 }
 
 function isReady() {
