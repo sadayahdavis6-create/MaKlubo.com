@@ -257,22 +257,35 @@ Mobile Money
 
 <div id="phoneSection" hidden>
 
-<div class="field" style="margin-top:20px">
-<label for="phone">Mobile Money number</label>
+<div id="orangePhoneField" class="field" style="margin-top:20px" hidden>
+<label for="orangePhone">Orange Money phone number</label>
 <div class="phone-wrap">
 <span class="prefix">+231</span>
-<input id="phone" type="tel" inputmode="numeric"
+<input id="orangePhone" type="tel" inputmode="numeric"
 autocomplete="tel-national" maxlength="9"
-placeholder="Enter mobile number">
+placeholder="Enter Orange Money number">
 </div>
 <p class="note" style="margin-top:8px">
-Enter the 9 digits after Liberia's country code. Use the number registered to your wallet.
+Enter the 9 digits for the Orange Money wallet that will approve this payment.
+</p>
+</div>
+
+<div id="lonestarPhoneField" class="field" style="margin-top:20px" hidden>
+<label for="lonestarPhone">Lonestar Cell MTN phone number</label>
+<div class="phone-wrap">
+<span class="prefix">+231</span>
+<input id="lonestarPhone" type="tel" inputmode="numeric"
+autocomplete="tel-national" maxlength="9"
+placeholder="Enter Lonestar Cell MTN number">
+</div>
+<p class="note" style="margin-top:8px">
+Enter the 9 digits for the Lonestar Cell MTN wallet that will approve this payment.
 </p>
 </div>
 
 <div class="field" style="margin-top:16px">
-<label for="payerName">Mobile Money account holder name</label>
-<input id="payerName" type="text" maxlength="100" autocomplete="name" placeholder="Enter the name registered to the wallet" required>
+<label id="payerNameLabel" for="payerName">Mobile Money account holder name</label>
+<input id="payerName" type="text" maxlength="100" autocomplete="name" placeholder="Enter the name registered to the selected wallet" required>
 <p class="note" style="margin-top:8px">Enter the name registered to the selected Mobile Money wallet.</p>
 </div>
 
@@ -403,16 +416,26 @@ const amount = () => PRICES[selectedPlan()];
 
 let currentUser = null;
 
-function validPhone() {
-  return /^\d{9}$/.test($("phone").value.trim());
+function validPhone(inputId) {
+  const input = $(inputId);
+  return Boolean(input) && /^\d{9}$/.test(input.value.trim());
+}
+
+function selectedMobilePhone() {
+  const provider = selectedProvider();
+  if (provider === "orange") return $("orangePhone").value.trim();
+  if (provider === "lonestar") return $("lonestarPhone").value.trim();
 }
 
 function isReady() {
   if (!currentUser || !$("terms").checked) return false;
   if (selectedMethod() === "card") return true;
 
-  return ["lonestar", "orange"].includes(selectedProvider())
-    && validPhone()
+  const provider = selectedProvider();
+  const phoneId = provider === "orange" ? "orangePhone" :
+    provider === "lonestar" ? "lonestarPhone" : "";
+  return Boolean(phoneId)
+    && validPhone(phoneId)
     && $("payerName").value.trim().length >= 2;
 }
 
@@ -442,15 +465,27 @@ function updateSummary() {
 
 function updateSections() {
   const method = selectedMethod();
+  const provider = selectedProvider();
 
   $("mobileSection").hidden = method !== "mobile";
   $("cardSection").hidden = method !== "card";
-
   $("phoneSection").hidden =
-    method !== "mobile" || !["lonestar", "orange"].includes(selectedProvider());
+    method !== "mobile" || !["lonestar", "orange"].includes(provider);
+  $("orangePhoneField").hidden = method !== "mobile" || provider !== "orange";
+  $("lonestarPhoneField").hidden = method !== "mobile" || provider !== "lonestar";
+
+  $("payerNameLabel").textContent = provider === "orange"
+    ? "Orange Money account holder name"
+    : provider === "lonestar"
+      ? "Lonestar Cell MTN account holder name"
+      : "Mobile Money account holder name";
+  $("payerName").placeholder = provider === "orange"
+    ? "Enter the name registered to the Orange Money wallet"
+    : provider === "lonestar"
+      ? "Enter the name registered to the Lonestar Cell MTN wallet"
+      : "Enter the name registered to the selected wallet";
 
   $("payButton").disabled = !isReady();
-
   updateSummary();
 }
 
@@ -535,7 +570,11 @@ async function submitPayment() {
     showResult(
       selectedMethod() === "card"
         ? "Accept the subscription terms before continuing to secure card checkout."
-        : "Choose Orange Money or Lonestar Cell MTN, enter the wallet holder's name and 9-digit phone number, and accept the terms.",
+        : (selectedProvider() === "orange"
+          ? "Enter the Orange Money wallet's 9-digit phone number and account holder name, then accept the terms."
+          : selectedProvider() === "lonestar"
+            ? "Enter the Lonestar Cell MTN wallet's 9-digit phone number and account holder name, then accept the terms."
+            : "Choose Orange Money or Lonestar Cell MTN, then enter that wallet's details and accept the terms."),
       "error"
     );
     return;
@@ -559,7 +598,7 @@ async function submitPayment() {
         provider === "orange" ? "Orange Money" : "Lonestar Cell MTN",
       provider_code: provider,
       payer_name: method === "mobile" ? $("payerName").value.trim() : "",
-      payer_phone: method === "mobile" ? "+231" + $("phone").value.trim() : "",
+      payer_phone: method === "mobile" ? "+231" + selectedMobilePhone() : "",
       success_url: new URL("subscription-management.html?payment=success", window.location.href).href,
       cancel_url: new URL("subscription-checkout.html?payment=cancelled", window.location.href).href
     };
@@ -666,14 +705,18 @@ document.querySelectorAll('[name="plan"],[name="method"]')
 document.querySelectorAll('[name="provider"]')
   .forEach(el => {
     el.addEventListener("change", () => {
+      // Prevent a number entered for one provider from being reused by another.
+      $("orangePhone").value = "";
+      $("lonestarPhone").value = "";
+      $("payerName").value = "";
       clearResult();
       updateSections();
     });
   });
 
-["phone", "payerName"].forEach(id => {
+["orangePhone", "lonestarPhone", "payerName"].forEach(id => {
   $(id).addEventListener("input", () => {
-    if (id === "phone") {
+    if (id === "orangePhone" || id === "lonestarPhone") {
       $(id).value = $(id).value.replace(/\D/g, "").slice(0, 9);
     }
 
