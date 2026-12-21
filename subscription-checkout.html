@@ -204,10 +204,10 @@ h2 {font-size:18px;margin-bottom:18px}
 <div class="methods">
 
 <label class="choice">
-<input type="radio" name="method" value="card" disabled>
+<input type="radio" name="method" value="card">
 <span class="choice-card method-card">
 <span class="method-icon">💳</span>
-Credit / Debit Card <small style="color:#a16207">Coming next</small>
+Credit / Debit Card
 </span>
 </label>
 
@@ -232,12 +232,12 @@ Mobile Money
 <div class="providers">
 
 <label class="choice">
-<input type="radio" name="provider" value="orange" disabled>
+<input type="radio" name="provider" value="orange">
 <span class="choice-card provider-card">
 <span class="provider-logo"><span class="orange-mark">orange</span></span>
 <span>
 <span class="provider-title">Orange Money</span>
-<span class="provider-sub">Temporarily unavailable</span>
+<span class="provider-sub">Orange Money</span>
 </span>
 </span>
 </label>
@@ -311,7 +311,7 @@ I agree to maKlubo.com's subscription terms and understand that the displayed am
 Continue — $7 USD
 </button>
 <p class="pay-caption">
-Continue securely using the selected payment method. maKlubo.com will not ask you to enter a transaction ID or card details on this page. Payment initiation requires the secure payment service to be configured.
+Choose a payment method. Mobile Money payments are approved on your phone; card payments continue on the provider secure checkout page. Subscription access activates only after verified payment confirmation.
 </p>
 </div>
 
@@ -404,9 +404,9 @@ function validPhone() {
 
 function isReady() {
   if (!currentUser || !$("terms").checked) return false;
-  if (selectedMethod() === "card") return false;
+  if (selectedMethod() === "card") return true;
 
-  return selectedProvider() === "lonestar"
+  return ["lonestar", "orange"].includes(selectedProvider())
     && validPhone()
     && $("payerName").value.trim().length >= 2;
 }
@@ -426,9 +426,9 @@ function updateSummary() {
     method === "card" ? "Credit / Debit Card" : "Mobile Money";
 
   $("sumProvider").textContent =
-    provider === "orange" ? "Orange Money (unavailable)" :
+    provider === "orange" ? "Orange Money" :
     provider === "lonestar" ? "Lonestar Cell MTN" :
-    method === "card" ? "Card payments coming soon" :
+    method === "card" ? "Visa / Mastercard via secure checkout" :
     "Not selected";
 
   $("sumAmount").textContent = formatSelectedAmount();
@@ -442,7 +442,7 @@ function updateSections() {
   $("cardSection").hidden = method !== "card";
 
   $("phoneSection").hidden =
-    method !== "mobile" || selectedProvider() !== "lonestar";
+    method !== "mobile" || !["lonestar", "orange"].includes(selectedProvider());
 
   $("payButton").disabled = !isReady();
 
@@ -494,7 +494,7 @@ async function initializeCheckout() {
     await db.from("subscription_payment_submissions")
       .select("id,status")
       .eq("seller_id", currentUser.id)
-      .eq("provider_code", "mtn_momo")
+      .in("provider_code", ["mtn_momo", "orange_money", "stripe"])
       .in("status", ["initiated", "pending"])
       .limit(1);
 
@@ -510,7 +510,7 @@ async function initializeCheckout() {
 
   if (pending?.length) {
     showResult(
-      "You already have a Lonestar payment awaiting confirmation. Check your Subscription page before starting another payment.",
+      "You already have a payment awaiting confirmation. Check your Subscription page before starting another payment.",
       "warning"
     );
     $("payButton").disabled = true;
@@ -540,16 +540,19 @@ async function submitPayment() {
 
   try {
     const plan = selectedPlan();
-
+    const method = selectedMethod();
+    const provider = method === "card" ? "stripe" : selectedProvider();
     const requestBody = {
       plan,
       amount_usd: amount(),
       currency: "USD",
       amount_requested: amount(),
-      payment_method: "mobile_money",
-      provider_name: "Lonestar Cell MTN",
-      payer_name: $("payerName").value.trim(),
-      payer_phone: "+231" + $("phone").value.trim(),
+      payment_method: method === "card" ? "credit_debit_card" : "mobile_money",
+      provider_name: provider === "stripe" ? "Credit / Debit Card" :
+        provider === "orange" ? "Orange Money" : "Lonestar Cell MTN",
+      provider_code: provider,
+      payer_name: method === "mobile" ? $("payerName").value.trim() : "",
+      payer_phone: method === "mobile" ? "+231" + $("phone").value.trim() : "",
       success_url: new URL("subscription-management.html?payment=success", window.location.href).href,
       cancel_url: new URL("subscription-checkout.html?payment=cancelled", window.location.href).href
     };
