@@ -656,7 +656,10 @@ function searchProducts() {
             product.description, seller.shop_name, seller.name, seller.location
         ].filter(Boolean).join(" ").toLowerCase();
 
-        const matchesSearch = !query || searchableText.includes(query);
+        // Match every search word, even when the words appear in different
+        // parts of the product or seller information.
+        const searchWords = query.split(/\\s+/).filter(Boolean);
+        const matchesSearch = !searchWords.length || searchWords.every(word => searchableText.includes(word));
         const matchesCategory =
             !selectedCategory ||
             String(product.category || "").toLowerCase() === selectedCategory.toLowerCase();
@@ -717,18 +720,36 @@ async function searchEntireMarketplace() {
     if (productCount) productCount.textContent = "Searching all products...";
 
     try {
-        const pattern = "%" + safeQuery + "%";
+        const searchWords = safeQuery.split(/\\s+/).filter(Boolean);
+        let productQuery = db.from("products")
+            .select("id, name, price, currency, photo_url, description, category, location, available, seller_id, inventory_type, stock_quantity, size_stock, created_at")
+            .eq("available", true)
+            .order("created_at", { ascending: false })
+            .limit(200);
+        let sellerQuery = db.from("sellers")
+            .select("id, name, shop_name, shop_slug, location")
+            .limit(100);
+
+        // Each word may match a different field, but all words must match.
+        // This supports searches such as "red dress" and "phone Monrovia".
+        searchWords.forEach(word => {
+            const pattern = "%" + word + "%";
+            productQuery = productQuery.or(
+                "name.ilike." + pattern +
+                ",category.ilike." + pattern +
+                ",location.ilike." + pattern +
+                ",description.ilike." + pattern
+            );
+            sellerQuery = sellerQuery.or(
+                "name.ilike." + pattern +
+                ",shop_name.ilike." + pattern +
+                ",location.ilike." + pattern
+            );
+        });
+
         const [productResult, sellerResult] = await Promise.all([
-            db.from("products")
-                .select("id, name, price, currency, photo_url, description, category, location, available, seller_id, inventory_type, stock_quantity, size_stock, created_at")
-                .eq("available", true)
-                .or("name.ilike." + pattern + ",category.ilike." + pattern + ",location.ilike." + pattern + ",description.ilike." + pattern)
-                .order("created_at", { ascending: false })
-                .limit(200),
-            db.from("sellers")
-                .select("id, name, shop_name, shop_slug, location")
-                .or("name.ilike." + pattern + ",shop_name.ilike." + pattern + ",location.ilike." + pattern)
-                .limit(100)
+            productQuery,
+            sellerQuery
         ]);
 
         if (requestId !== marketplaceSearchRequest) return;
