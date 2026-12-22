@@ -62,6 +62,9 @@ h2 {font-size:18px;margin-bottom:18px}
 }
 .divider {height:1px;background:var(--border);margin:25px 0}
 .method-card {display:flex;align-items:center;gap:12px;min-height:65px;font-weight:bold}
+.method-card.coming-soon {opacity:.68;cursor:not-allowed;background:#f8f9fc}
+.coming-soon-badge {display:inline-block;margin-left:auto;padding:5px 8px;border-radius:20px;background:#eef1f6;color:#647084;font-size:10px;font-weight:800;white-space:nowrap}
+
 .method-icon {font-size:22px;background:#f0f2f7;border-radius:9px;padding:9px}
 .payment-box {background:#fcfcfe;border:1px solid var(--border);padding:18px;border-radius:14px}
 .provider-card {display:flex;align-items:center;gap:12px;min-height:76px}
@@ -203,11 +206,12 @@ h2 {font-size:18px;margin-bottom:18px}
 
 <div class="methods">
 
-<label class="choice">
-<input type="radio" name="method" value="card">
-<span class="choice-card method-card">
+<label class="choice" aria-disabled="true">
+<input type="radio" name="method" value="card" disabled>
+<span class="choice-card method-card coming-soon">
 <span class="method-icon">💳</span>
-Credit / Debit Card
+<span>Credit / Debit Card</span>
+<span class="coming-soon-badge">COMING SOON</span>
 </span>
 </label>
 
