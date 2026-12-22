@@ -240,6 +240,7 @@ footer{padding:25px;color:var(--muted);font-size:11px;text-align:center}
     ♙ Administrators
   </button>
   <button class="nav-btn" data-page="notifications" id="notificationsNav">🔔 Seller Notifications</button>
+  <button class="nav-btn" data-page="reports" id="reportsNav">⚑ Customer Reports</button>
 
   <div class="sidebar-bottom">
     <div class="user-email" id="sidebarEmail">Checking account...</div>
@@ -547,7 +548,12 @@ footer{padding:25px;color:var(--muted);font-size:11px;text-align:center}
     </section>
 
     <!-- ADMINISTRATORS -->
-    <section class="page" id="page-admins">
+    <section class="page" id="page-reports">
+<div class="page-heading"><div><h1>Customer Reports</h1><p>Review product concerns submitted by marketplace visitors.</p></div><button class="btn" type="button" onclick="loadMarketplaceReports()">↻ Refresh</button></div>
+<div class="stats"><div class="stat-card"><small>Pending</small><strong id="reportPendingCount">—</strong></div><div class="stat-card"><small>Under Review</small><strong id="reportReviewCount">—</strong></div><div class="stat-card"><small>Resolved</small><strong id="reportResolvedCount">—</strong></div><div class="stat-card"><small>Total Reports</small><strong id="reportTotalCount">—</strong></div></div>
+<div class="panel"><div class="panel-head"><h3>Submitted Reports</h3><select id="reportStatusFilter" class="field" style="max-width:190px" onchange="loadMarketplaceReports()"><option value="">All statuses</option><option value="pending">Pending</option><option value="under_review">Under Review</option><option value="resolved">Resolved</option><option value="dismissed">Dismissed</option></select></div>
+<div class="table-wrap"><table><thead><tr><th>PRODUCT / SELLER</th><th>REASON</th><th>DETAILS</th><th>SUBMITTED</th><th>STATUS / ACTION</th></tr></thead><tbody id="marketplaceReportsTable"><tr><td colspan="5" class="empty">Open this section to load reports.</td></tr></tbody></table></div></div></section>
+<section class="page" id="page-admins">
       <div class="page-heading">
         <div>
           <h1>Administrator Management</h1>
@@ -651,7 +657,8 @@ const titles = {
   visibility:"maKlubo Verified Promotions",
   "verified-payments":"maKlubo Verified Payment Requests",
   admins:"Administrator Management",
-  notifications:"Seller Notifications"
+  notifications:"Seller Notifications",
+  reports:"Customer Reports"
 };
 
 // ======================================================
@@ -800,7 +807,7 @@ async function initializeAdmin() {
 // ======================================================
 
 function showPage(name) {
-  if((name === "admins" || name === "notifications") && currentRole !== "super_admin") {
+  if((name === "admins" || name === "notifications" || name === "reports") && currentRole !== "super_admin") {
     showMessage("Only the Super Administrator can access this section.","error");
     return;
   }
@@ -830,6 +837,7 @@ function showPage(name) {
   if(name === "verified-payments") loadmaKluboVerifiedPayments();
   if(name === "admins") loadAdmins();
   if(name === "notifications") loadSellerNotificationHistory();
+  if(name === "reports") loadMarketplaceReports();
 }
 
 document.querySelectorAll(".nav-btn[data-page]").forEach(button => {
@@ -1646,7 +1654,49 @@ document.getElementById("addAdminForm").addEventListener("submit",event => {
 });
 
 // ======================================================
+
+function reportReasonLabel(reason) {
+  return ({suspected_scam:"Suspected scam or fraud",misleading_listing:"Misleading product information",wrong_price:"Incorrect or misleading price",inappropriate_content:"Inappropriate content",unavailable_product:"Product unavailable",other:"Other concern"})[reason] || "Other concern";
+}
+async function loadMarketplaceReports() {
+  if(currentRole !== "super_admin") { showMessage("Only the Super Administrator can review customer reports.","error"); return; }
+  const body=document.getElementById("marketplaceReportsTable"); if(!body) return;
+  body.innerHTML='<tr><td colspan="5" class="loader">Loading customer reports...</td></tr>';
+  try {
+    let query=db.from("marketplace_reports").select("*").order("created_at",{ascending:false}).limit(200);
+    const filter=document.getElementById("reportStatusFilter")?.value || ""; if(filter) query=query.eq("status",filter);
+    const {data,error}=await query; if(error) throw error;
+    const reports=data || [];
+    const counts={pending:0,under_review:0,resolved:0,total:reports.length};
+    reports.forEach(r=>{if(Object.prototype.hasOwnProperty.call(counts,r.status)) counts[r.status]++;});
+    document.getElementById("reportPendingCount").textContent=counts.pending;
+    document.getElementById("reportReviewCount").textContent=counts.under_review;
+    document.getElementById("reportResolvedCount").textContent=counts.resolved;
+    document.getElementById("reportTotalCount").textContent=counts.total;
+    if(!reports.length){body.innerHTML='<tr><td colspan="5" class="empty">No customer reports found.</td></tr>';return;}
+    body.innerHTML=reports.map(r=>{
+      const opts=["pending","under_review","resolved","dismissed"].map(st=>'<option value="'+st+'" '+(r.status===st?'selected':'')+'>'+({pending:"Pending",under_review:"Under Review",resolved:"Resolved",dismissed:"Dismissed"}[st])+'</option>').join("");
+      return '<tr><td><strong>'+escapeHTML(r.product_name)+'</strong><br><small>'+escapeHTML(r.seller_name)+'</small></td><td>'+escapeHTML(reportReasonLabel(r.reason))+'</td><td>'+escapeHTML(r.details || "No additional details")+'</td><td>'+escapeHTML(niceDate(r.created_at))+'</td><td><select class="field" id="report-status-'+escapeHTML(r.id)+'" aria-label="Report status">'+opts+'</select><button class="btn secondary" style="margin-top:6px" type="button" onclick="updateMarketplaceReportStatus(\''+escapeHTML(r.id)+'\')">Save status</button></td></tr>';
+    }).join("");
+  } catch(error) {
+    console.error("Customer report loading failed:",error);
+    body.innerHTML='<tr><td colspan="5" class="empty">'+escapeHTML(error.message || "Could not load reports.")+'</td></tr>';
+    showMessage("Customer reports could not be loaded: "+(error.message || "Please try again."),"error");
+  }
+}
+async function updateMarketplaceReportStatus(id) {
+  if(currentRole !== "super_admin") return;
+  const select=document.getElementById("report-status-"+id); if(!select) return;
+  try {
+    const {error}=await db.from("marketplace_reports").update({status:select.value,reviewed_at:new Date().toISOString()}).eq("id",id);
+    if(error) throw error;
+    showMessage("Customer report status updated."); await loadMarketplaceReports();
+  } catch(error) { showMessage("Could not update report: "+(error.message || "Please try again."),"error"); }
+}
+
+// ======================================================
 // MOBILE MENU AND ACCOUNT
+
 // ======================================================
 
 function toggleMenu() {
