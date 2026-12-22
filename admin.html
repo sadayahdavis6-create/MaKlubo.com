@@ -549,10 +549,10 @@ footer{padding:25px;color:var(--muted);font-size:11px;text-align:center}
 
     <!-- ADMINISTRATORS -->
     <section class="page" id="page-reports">
-<div class="page-heading"><div><h1>Customer Reports</h1><p>Review product concerns submitted by marketplace visitors.</p></div><button class="btn" type="button" onclick="loadMarketplaceReports()">↻ Refresh</button></div>
+<div class="page-heading"><div><h1>Customer Reports</h1><p>Review product, shop, and maKlubo.com questions or concerns from customers.</p></div><button class="btn" type="button" onclick="loadMarketplaceReports()">↻ Refresh</button></div>
 <div class="stats"><div class="stat-card"><small>Pending</small><strong id="reportPendingCount">—</strong></div><div class="stat-card"><small>Under Review</small><strong id="reportReviewCount">—</strong></div><div class="stat-card"><small>Resolved</small><strong id="reportResolvedCount">—</strong></div><div class="stat-card"><small>Total Reports</small><strong id="reportTotalCount">—</strong></div></div>
 <div class="panel"><div class="panel-head"><h3>Submitted Reports</h3><select id="reportStatusFilter" class="field" style="max-width:190px" onchange="loadMarketplaceReports()"><option value="">All statuses</option><option value="pending">Pending</option><option value="under_review">Under Review</option><option value="resolved">Resolved</option><option value="dismissed">Dismissed</option></select></div>
-<div class="table-wrap"><table><thead><tr><th>PRODUCT / SELLER</th><th>REASON</th><th>DETAILS</th><th>SUBMITTED</th><th>STATUS / ACTION</th></tr></thead><tbody id="marketplaceReportsTable"><tr><td colspan="5" class="empty">Open this section to load reports.</td></tr></tbody></table></div></div></section>
+<div class="table-wrap"><table><thead><tr><th>TYPE / SUBJECT</th><th>SHOP / CUSTOMER CONTACT</th><th>REASON</th><th>DETAILS</th><th>SUBMITTED</th><th>STATUS / ACTION</th></tr></thead><tbody id="marketplaceReportsTable"><tr><td colspan="6" class="empty">Open this section to load reports.</td></tr></tbody></table></div></div></section>
 <section class="page" id="page-admins">
       <div class="page-heading">
         <div>
@@ -1661,7 +1661,7 @@ function reportReasonLabel(reason) {
 async function loadMarketplaceReports() {
   if(currentRole !== "super_admin") { showMessage("Only the Super Administrator can review customer reports.","error"); return; }
   const body=document.getElementById("marketplaceReportsTable"); if(!body) return;
-  body.innerHTML='<tr><td colspan="5" class="loader">Loading customer reports...</td></tr>';
+  body.innerHTML='<tr><td colspan="6" class="loader">Loading customer reports...</td></tr>';
   try {
     const {data,error}=await db.from("marketplace_reports").select("*").order("created_at",{ascending:false}).limit(200);
     if(error) throw error;
@@ -1674,14 +1674,15 @@ async function loadMarketplaceReports() {
     document.getElementById("reportTotalCount").textContent=counts.total;
     const filter=document.getElementById("reportStatusFilter")?.value || "";
     const reports=filter ? allReports.filter(r=>r.status===filter) : allReports;
-    if(!reports.length){body.innerHTML='<tr><td colspan="5" class="empty">No customer reports found.</td></tr>';return;}
+    if(!reports.length){body.innerHTML='<tr><td colspan="6" class="empty">No customer reports found.</td></tr>';return;}
     body.innerHTML=reports.map(r=>{
       const opts=["pending","under_review","resolved","dismissed"].map(st=>'<option value="'+st+'" '+(r.status===st?'selected':'')+'>'+({pending:"Pending",under_review:"Under Review",resolved:"Resolved",dismissed:"Dismissed"}[st])+'</option>').join("");
-      return '<tr><td><strong>'+escapeHTML(r.product_name)+'</strong><br><small>'+escapeHTML(r.seller_name)+'</small></td><td>'+escapeHTML(reportReasonLabel(r.reason))+'</td><td>'+escapeHTML(r.details || "No additional details")+'</td><td>'+escapeHTML(niceDate(r.created_at))+'</td><td><select class="field" id="report-status-'+escapeHTML(r.id)+'" aria-label="Report status">'+opts+'</select><button class="btn secondary" style="margin-top:6px" type="button" onclick="updateMarketplaceReportStatus(\''+escapeHTML(r.id)+'\')">Save status</button></td></tr>';
+      const typeLabel=({product:"Product report",shop:"Shop report",platform:"Platform question",general:"General feedback"})[r.report_type] || "Customer report";
+      return '<tr><td><strong>'+escapeHTML(typeLabel)+'</strong><br>'+escapeHTML(r.product_name || "—")+'</td><td>'+escapeHTML(r.seller_name || "—")+'<br><small>'+escapeHTML(r.reporter_contact || "No contact supplied")+'</small></td><td>'+escapeHTML(reportReasonLabel(r.reason))+'</td><td>'+escapeHTML(r.details || "No additional details")+'</td><td>'+escapeHTML(niceDate(r.created_at))+'</td><td><select class="field" id="report-status-'+escapeHTML(r.id)+'" aria-label="Report status">'+opts+'</select><button class="btn secondary" style="margin-top:6px" type="button" onclick="updateMarketplaceReportStatus(\''+escapeHTML(r.id)+'\')">Save status</button></td></tr>';
     }).join("");
   } catch(error) {
     console.error("Customer report loading failed:",error);
-    body.innerHTML='<tr><td colspan="5" class="empty">'+escapeHTML(error.message || "Could not load reports.")+'</td></tr>';
+    body.innerHTML='<tr><td colspan="6" class="empty">'+escapeHTML(error.message || "Could not load reports.")+'</td></tr>';
     showMessage("Customer reports could not be loaded: "+(error.message || "Please try again."),"error");
   }
 }
