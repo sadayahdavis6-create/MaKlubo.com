@@ -7,7 +7,7 @@
 <meta name="theme-color" content="#101827">
 <title>maKlubo.com | Admin Center</title>
 
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" onerror="this.onerror=null;this.src='https://unpkg.com/@supabase/supabase-js@2';"></script>
 <script src="analytics.js" defer></script>
 
 <style>
@@ -636,6 +636,17 @@ footer{padding:25px;color:var(--muted);font-size:11px;text-align:center}
 
 const SUPABASE_URL = "https://jvvikokdhjzhqvjvppig.supabase.co";
 const SUPABASE_KEY = "sb_publishable_1cQH2bCWY3dS-fIksacosA_sm-U-v3e";
+
+if (!window.supabase || typeof window.supabase.createClient !== "function") {
+  const badge = document.getElementById("roleBadge");
+  const message = document.getElementById("globalMessage");
+  if (badge) badge.textContent = "SERVICE LIBRARY UNAVAILABLE";
+  if (message) {
+    message.textContent = "The secure connection library did not load. Refresh this page or check whether your network is blocking the CDN."; 
+    message.className = "message error";
+  }
+  throw new Error("Supabase browser library failed to load from the available CDNs.");
+}
 
 const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
