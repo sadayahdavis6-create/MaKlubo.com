@@ -906,7 +906,9 @@ clearFiltersButton?.addEventListener("click", () => {
     if (locationSearch) locationSearch.value = "";
     if (sortProducts) sortProducts.value = "recommended";
     document.querySelectorAll(".category").forEach(item => item.classList.remove("active"));
-    searchProducts();
+    // Reload the full catalogue after clearing a server-side search.
+    // Calling searchProducts() alone would only filter the previous search results.
+    loadProducts(false);
 });
 
 const originalSearchProducts = searchProducts;
