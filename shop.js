@@ -319,11 +319,16 @@ function populateCategories() {
 
 
 function getFilteredProducts() {
-    const searchTerm = String(shopSearch?.value || "")
+    // Match every search word, even when the words appear in different fields.
+    const searchWords = String(shopSearch?.value || "")
+        .trim()
+        .toLowerCase()
+        .split(/\\s+/)
+        .filter(Boolean);
+
+    const selectedCategory = String(categoryFilter?.value || "")
         .trim()
         .toLowerCase();
-
-    const selectedCategory = String(categoryFilter?.value || "");
     const sortOption = String(sortProducts?.value || "newest");
 
     let filtered = products.filter(product => {
@@ -332,38 +337,54 @@ function getFilteredProducts() {
             product.description,
             product.category,
             product.location,
+            seller?.shop_name,
+            seller?.name,
             seller?.location
         ]
             .filter(Boolean)
             .join(" ")
             .toLowerCase();
 
-        const matchesSearch =
-            !searchTerm || searchableText.includes(searchTerm);
+        const matchesSearch = searchWords.every(word =>
+            searchableText.includes(word)
+        );
 
         const matchesCategory =
             !selectedCategory ||
-            String(product.category || "") === selectedCategory;
+            String(product.category || "").trim().toLowerCase() === selectedCategory;
 
         return matchesSearch && matchesCategory;
     });
 
+    // Price values in LRD and USD are not directly comparable.
+    // Keep currencies grouped (LRD first, then USD) and sort amounts within each group.
+    const currencyOrder = { LRD: 0, USD: 1 };
+
     switch (sortOption) {
         case "name-asc":
             filtered.sort((a, b) =>
-                String(a.name || "").localeCompare(String(b.name || ""))
+                String(a.name || "").localeCompare(String(b.name || ""), undefined, {
+                    sensitivity: "base",
+                    numeric: true
+                })
             );
             break;
 
         case "price-asc":
             filtered.sort((a, b) =>
-                Number(a.price) - Number(b.price)
+                (currencyOrder[getProductCurrency(a)] ?? 2) -
+                    (currencyOrder[getProductCurrency(b)] ?? 2) ||
+                Number(a.price || 0) - Number(b.price || 0) ||
+                String(a.name || "").localeCompare(String(b.name || ""))
             );
             break;
 
         case "price-desc":
             filtered.sort((a, b) =>
-                Number(b.price) - Number(a.price)
+                (currencyOrder[getProductCurrency(a)] ?? 2) -
+                    (currencyOrder[getProductCurrency(b)] ?? 2) ||
+                Number(b.price || 0) - Number(a.price || 0) ||
+                String(a.name || "").localeCompare(String(b.name || ""))
             );
             break;
 
