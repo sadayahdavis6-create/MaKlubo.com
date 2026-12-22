@@ -1656,7 +1656,7 @@ document.getElementById("addAdminForm").addEventListener("submit",event => {
 // ======================================================
 
 function reportReasonLabel(reason) {
-  return ({suspected_scam:"Suspected scam or fraud",misleading_listing:"Misleading product information",wrong_price:"Incorrect or misleading price",inappropriate_content:"Inappropriate content",unavailable_product:"Product unavailable",other:"Other concern"})[reason] || "Other concern";
+  return ({suspected_scam:"Suspected scam or fraud",misleading_listing:"Misleading product information",wrong_price:"Incorrect or misleading price",inappropriate_content:"Inappropriate content",unavailable_product:"Product unavailable",shop_issue:"Shop concern",platform_question:"Question about maKlubo.com",technical_problem:"Technical problem",other:"Other concern"})[reason] || "Other concern";
 }
 async function loadMarketplaceReports() {
   if(currentRole !== "super_admin") { showMessage("Only the Super Administrator can review customer reports.","error"); return; }
