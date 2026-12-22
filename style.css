@@ -2672,6 +2672,60 @@ body.product-modal-open{overflow:hidden}
 }
 
 
+/* Marketplace product card polish: consistent images and readable product details */
+#productGrid .product-card {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    overflow: hidden;
+}
+#productGrid .product-image-wrap {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 4 / 3;
+    overflow: hidden;
+    background: #edf2ef;
+}
+#productGrid .product-image-wrap img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    aspect-ratio: auto;
+    object-fit: cover;
+}
+#productGrid .product-info {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+#productGrid .product-info h3 {
+    overflow-wrap: anywhere;
+}
+#productGrid .product-stock {
+    display: inline-flex;
+    align-items: center;
+    max-width: 100%;
+    width: fit-content;
+    border-radius: 20px;
+    line-height: 1.25;
+}
+#productGrid .product-location {
+    overflow-wrap: anywhere;
+}
+#productGrid .product-actions button {
+    min-width: 0;
+    min-height: 40px;
+    white-space: normal;
+}
+@media (max-width: 520px) {
+    #productGrid .product-image-wrap {
+        aspect-ratio: 1 / 1;
+    }
+    #productGrid .product-actions button {
+        min-height: 40px;
+        font-size: 10px;
+    }
+}
+
 /* Header alignment: logo, navigation, About Us and seller entry */
 .header-container {
     width: 100%;
