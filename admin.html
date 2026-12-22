@@ -747,28 +747,36 @@ async function adminRequest(action,extra={}) {
     currentSession = session;
   }
 
-  const result = await withAdminTimeout(
-    db.functions.invoke("klubo-admin", {
-      body:{action,...extra},
-      headers:{Authorization:"Bearer " + session.access_token}
+  // Use the browser Fetch API directly for this small authenticated
+  // request. This avoids a stalled Supabase Functions client wrapper and
+  // gives us the actual HTTP response/error for the access check.
+  const response = await withAdminTimeout(
+    fetch(SUPABASE_URL + "/functions/v1/klubo-admin", {
+      method:"POST",
+      headers:{
+        "Content-Type":"application/json",
+        "apikey":SUPABASE_KEY,
+        "Authorization":"Bearer " + session.access_token
+      },
+      body:JSON.stringify({action,...extra}),
+      cache:"no-store"
     }),
-    "Verifying administrator access"
+    "Contacting the administrator service"
   );
-  const data = result?.data;
-  const error = result?.error;
 
-  if(error) {
-    let message = error.message || "Administrator request failed.";
-    if(error.context && typeof error.context.json === "function") {
-      try {
-        const details = await error.context.json();
-        if(details.error) message = details.error;
-      } catch(e) {}
-    }
-    throw new Error(message);
+  let data = null;
+  try {
+    data = await withAdminTimeout(
+      response.json(),
+      "Reading the administrator service response"
+    );
+  } catch(parseError) {
+    throw new Error("The administrator service returned an unreadable response (HTTP " + response.status + ").");
   }
 
-  if(data?.error) throw new Error(data.error);
+  if(!response.ok || data?.error) {
+    throw new Error(data?.error || ("Administrator request failed (HTTP " + response.status + ")."));
+  }
   return data;
 }
 
@@ -798,7 +806,7 @@ async function initializeAdmin() {
     document.getElementById("sidebarEmail").textContent =
       currentUser.email || "Administrator";
 
-    roleBadge.textContent = "VERIFYING ACCESS";
+    roleBadge.textContent = "CONTACTING ADMIN SERVER";
     const roleData = await adminRequest("get_my_role");
     currentRole = roleData.current_role || null;
 
