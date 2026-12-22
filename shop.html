@@ -1041,6 +1041,57 @@ button:focus-visible,a:focus-visible{outline-color:rgba(242,184,75,.75)}
 input:focus,select:focus,textarea:focus{border-color:#087E83;box-shadow:0 0 0 4px rgba(8,126,131,.09)}
 .footer-brand{color:#123B5D}
 
+        /* BUYER TRUST AND SAFETY */
+        .buyer-trust-panel {
+            display:flex;
+            align-items:flex-start;
+            gap:16px;
+            margin:0 0 34px;
+            padding:20px 22px;
+            border:1px solid #dce8e5;
+            border-radius:16px;
+            background:#fff;
+            box-shadow:var(--shadow-sm);
+        }
+        .buyer-trust-icon {
+            flex:0 0 36px;
+            width:36px;
+            height:36px;
+            display:grid;
+            place-items:center;
+            border-radius:50%;
+            background:#e8f5f1;
+            color:#087e83;
+            font-weight:900;
+            font-size:18px;
+        }
+        .buyer-trust-copy { min-width:0; }
+        .buyer-trust-copy h2 {
+            margin:0 0 5px;
+            color:#123b5d;
+            font-size:17px;
+            line-height:1.35;
+        }
+        .buyer-trust-copy p {
+            margin:5px 0 0;
+            color:#526b78;
+            font-size:13px;
+            line-height:1.6;
+        }
+        .buyer-trust-copy .buyer-trust-reminder { color:#7a4a13; }
+        .buyer-trust-copy .buyer-trust-verified { color:#526b78; }
+
+        @media(max-width:700px) {
+            .buyer-trust-panel {
+                gap:12px;
+                margin-bottom:26px;
+                padding:16px;
+            }
+            .buyer-trust-icon { flex-basis:32px; width:32px; height:32px; }
+            .buyer-trust-copy h2 { font-size:16px; }
+            .buyer-trust-copy p { font-size:12px; }
+        }
+
         .shop-filter-actions {
             display: flex;
             justify-content: flex-end;
@@ -1131,6 +1182,17 @@ input:focus,select:focus,textarea:focus{border-color:#087E83;box-shadow:0 0 0 4p
         <h2 id="publicSellerName">Seller</h2>
         <p id="publicSellerBio">Discover products from this seller on maKlubo.com.</p>
       </div>
+    </section>
+
+    <!-- BUYER TRUST AND SAFETY -->
+    <section class="buyer-trust-panel" aria-labelledby="buyerTrustTitle">
+        <div class="buyer-trust-icon" aria-hidden="true">✓</div>
+        <div class="buyer-trust-copy">
+            <h2 id="buyerTrustTitle">Shop with confidence</h2>
+            <p>Review the seller profile and product details before ordering. Confirm the price, availability, delivery arrangements, and payment method directly with the seller.</p>
+            <p class="buyer-trust-reminder"><strong>Stay safe:</strong> Never share your mobile money PIN, card security code, or account password with anyone.</p>
+            <p class="buyer-trust-verified"><strong>About maKlubo Verified:</strong> The badge identifies sellers who have an active maKlubo verification status. It is not a guarantee of product quality, delivery, or a refund.</p>
+        </div>
     </section>
 
     <!-- PRODUCTS -->
