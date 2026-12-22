@@ -630,6 +630,50 @@ function renderSellerProfile() {
 // 8. DISPLAY PRODUCTS
 // =====================================================
 
+async function reportMarketplaceProduct(product) {
+    const reasons = [
+        ["suspected_scam", "Suspected scam or fraud"],
+        ["misleading_listing", "Misleading product information"],
+        ["wrong_price", "Incorrect or misleading price"],
+        ["inappropriate_content", "Inappropriate content"],
+        ["unavailable_product", "Product unavailable"],
+        ["other", "Other concern"]
+    ];
+    const choice = window.prompt(
+        "Why are you reporting this product? Enter a number:\n" +
+        reasons.map((item, index) => (index + 1) + ". " + item[1]).join("\n")
+    );
+    if (choice === null) return;
+    const selected = reasons[Number(choice) - 1];
+    if (!selected) {
+        window.alert("Please enter a number from 1 to " + reasons.length + ".");
+        return;
+    }
+    const details = window.prompt("Add any helpful details (optional, maximum 1,000 characters):") || "";
+    if (details.length > 1000) {
+        window.alert("Please keep the explanation under 1,000 characters.");
+        return;
+    }
+    const { data: authData } = await db.auth.getUser();
+    const { error } = await db.from("marketplace_reports").insert({
+        product_id: product.id,
+        seller_id: seller?.id || null,
+        product_name: String(product.name || "Product").slice(0, 200),
+        seller_name: String(seller?.shop_name || seller?.name || "Seller").slice(0, 200),
+        shop_slug: seller?.shop_slug || null,
+        reason: selected[0],
+        details: details.trim() || null,
+        reporter_user_id: authData?.user?.id || null
+    });
+    if (error) {
+        console.error("Product report failed:", error);
+        window.alert("Your report could not be submitted. Please try again later.");
+        return;
+    }
+    window.alert("Thank you. Your report has been sent to the maKlubo.com review team.");
+}
+
+
 function renderProducts() {
     if (!shopProducts) return;
 
@@ -745,13 +789,23 @@ function renderProducts() {
             openOrder(product);
         });
 
+        const reportButton = document.createElement("button");
+        reportButton.type = "button";
+        reportButton.className = "report-product-button";
+        reportButton.textContent = "Report this product";
+        reportButton.setAttribute("aria-label", "Report " + (product.name || "this product"));
+        reportButton.addEventListener("click", function () {
+            reportMarketplaceProduct(product);
+        });
+
         info.append(
             title,
             price,
             stock,
             category,
             description,
-            button
+            button,
+            reportButton
         );
 
         card.append(imageWrap, info);
