@@ -775,6 +775,11 @@ body.sidebar-open .dashboard-nav-links {
 .table-responsive {
     width: 100%;
     overflow-x: auto;
+    overflow-y: hidden;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior-x: contain;
+    scrollbar-width: thin;
+    scrollbar-color: #a9bdd4 #f1f5f9;
     background: white;
     border: 1px solid var(--border);
     border-radius: 13px;
