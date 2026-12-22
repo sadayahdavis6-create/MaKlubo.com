@@ -666,15 +666,31 @@ function renderProducts() {
 
         const img = document.createElement("img");
 
-        img.src = product.photo_url ||
-            "https://placehold.co/400x300?text=maKlubo+Online";
+        // Keep the fallback self-contained so it still works if an external
+        // placeholder service is unavailable or blocked.
+        const noImageFallback =
+            "data:image/svg+xml;charset=UTF-8," +
+            encodeURIComponent(
+                '<svg xmlns="http://www.w3.org/2000/svg" width="400" height="300" viewBox="0 0 400 300">' +
+                '<rect width="400" height="300" fill="#edf2ef"/>' +
+                '<rect x="150" y="88" width="100" height="82" rx="10" fill="#d5e2dc"/>' +
+                '<circle cx="181" cy="115" r="11" fill="#9bb5a8"/>' +
+                '<path d="M160 157l29-29 18 18 14-13 19 24z" fill="#9bb5a8"/>' +
+                '<text x="200" y="207" text-anchor="middle" font-family="Arial,sans-serif" font-size="16" fill="#45675a">Image unavailable</text>' +
+                '</svg>'
+            );
 
-        img.alt = product.name || "Product";
+        img.alt = product.name
+            ? product.name + " product image"
+            : "Product image unavailable";
         img.loading = "lazy";
+        img.decoding = "async";
+        img.src = product.photo_url || noImageFallback;
 
         img.onerror = function () {
             this.onerror = null;
-            this.src = "https://placehold.co/400x300?text=No+Image";
+            this.src = noImageFallback;
+            this.classList.add("shop-image-fallback");
         };
 
         const imageWrap = document.createElement("div");
