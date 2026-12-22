@@ -1678,12 +1678,28 @@ async function loadMarketplaceReports() {
     body.innerHTML=reports.map(r=>{
       const opts=["pending","under_review","resolved","dismissed"].map(st=>'<option value="'+st+'" '+(r.status===st?'selected':'')+'>'+({pending:"Pending",under_review:"Under Review",resolved:"Resolved",dismissed:"Dismissed"}[st])+'</option>').join("");
       const typeLabel=({product:"Product report",shop:"Shop report",platform:"Platform question",general:"General feedback"})[r.report_type] || "Customer report";
-      return '<tr><td><strong>'+escapeHTML(typeLabel)+'</strong><br>'+escapeHTML(r.product_name || "—")+'</td><td>'+escapeHTML(r.seller_name || "—")+'<br><small>'+escapeHTML(r.reporter_contact || "No contact supplied")+'</small></td><td>'+escapeHTML(reportReasonLabel(r.reason))+'</td><td>'+escapeHTML(r.details || "No additional details")+'</td><td>'+escapeHTML(niceDate(r.created_at))+'</td><td><select class="field" id="report-status-'+escapeHTML(r.id)+'" aria-label="Report status">'+opts+'</select><button class="btn secondary" style="margin-top:6px" type="button" onclick="updateMarketplaceReportStatus(\''+escapeHTML(r.id)+'\')">Save status</button></td></tr>';
+      const email=String(r.reporter_contact || "").trim();
+      const replyId="report-reply-"+r.id;
+      const emailAction=email ? '<a class="btn secondary" style="display:inline-block;margin-top:6px" href="mailto:'+escapeHTML(email)+'?subject='+encodeURIComponent("maKlubo.com response: "+(r.product_name || "Your request"))+'">Email customer</a>' : '<small class="muted">No email supplied</small>';
+      return '<tr><td><strong>'+escapeHTML(typeLabel)+'</strong><br>'+escapeHTML(r.product_name || "—")+'</td><td>'+escapeHTML(r.seller_name || "—")+'<br><small>Email: '+escapeHTML(email || "Not supplied")+'</small></td><td>'+escapeHTML(reportReasonLabel(r.reason))+'</td><td>'+escapeHTML(r.details || "No additional details")+'</td><td>'+escapeHTML(niceDate(r.created_at))+'</td><td><select class="field" id="report-status-'+escapeHTML(r.id)+'" aria-label="Report status">'+opts+'</select><button class="btn secondary" style="margin-top:6px" type="button" onclick="updateMarketplaceReportStatus(\\''+escapeHTML(r.id)+'\\')">Save status</button><label style="display:block;margin-top:12px;font-size:11px;font-weight:700">Admin response / notes</label><textarea class="field" id="'+replyId+'" rows="3" maxlength="1000" placeholder="Write your response here...">'+escapeHTML(r.admin_note || "")+'</textarea><button class="btn" style="margin-top:6px" type="button" onclick="saveMarketplaceReportReply(\\''+escapeHTML(r.id)+'\\')">Save response</button>'+emailAction+'</td></tr>';
     }).join("");
   } catch(error) {
     console.error("Customer report loading failed:",error);
     body.innerHTML='<tr><td colspan="6" class="empty">'+escapeHTML(error.message || "Could not load reports.")+'</td></tr>';
     showMessage("Customer reports could not be loaded: "+(error.message || "Please try again."),"error");
+  }
+}
+async function saveMarketplaceReportReply(id) {
+  if(currentRole !== "super_admin") return;
+  const field=document.getElementById("report-reply-"+id);
+  if(!field) return;
+  const reply=field.value.trim();
+  try {
+    const {error}=await db.from("marketplace_reports").update({admin_note:reply,reviewed_at:new Date().toISOString()}).eq("id",id);
+    if(error) throw error;
+    showMessage("Response saved. Select Email customer to send it from your email app.");
+  } catch(error) {
+    showMessage("Could not save response: "+(error.message || "Please try again."),"error");
   }
 }
 async function updateMarketplaceReportStatus(id) {
