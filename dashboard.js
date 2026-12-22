@@ -701,20 +701,37 @@ function getProductStock(product) {
 function renderProducts() {
     if (!productsTable) return;
 
-    const search = $("productSearch")?.value.toLowerCase().trim() || "";
+    const searchWords = String($("productSearch")?.value || "")
+        .toLowerCase().trim().split(/\s+/).filter(Boolean);
     const filter = $("productFilter")?.value || "all";
+    const sort = $("productSort")?.value || "newest";
 
     const filtered = products.filter(product => {
-        const matchesSearch =
-            String(product.name || "").toLowerCase().includes(search) ||
-            String(product.category || "").toLowerCase().includes(search);
+        const searchableText = [
+            product.name, product.category, product.description, product.location
+        ].filter(Boolean).join(" ").toLowerCase();
 
+        const matchesSearch = searchWords.every(word => searchableText.includes(word));
         const matchesFilter =
             filter === "all" ||
             (filter === "available" && product.available) ||
             (filter === "unavailable" && !product.available);
 
         return matchesSearch && matchesFilter;
+    });
+
+    const currencyOrder = { LRD: 0, USD: 1 };
+    filtered.sort((a, b) => {
+        if (sort === "name") {
+            return String(a.name || "").localeCompare(String(b.name || ""), undefined, { sensitivity: "base", numeric: true });
+        }
+        if (sort === "price-low" || sort === "price-high") {
+            const currencyA = String(a.currency || "LRD").toUpperCase();
+            const currencyB = String(b.currency || "LRD").toUpperCase();
+            return (currencyOrder[currencyA] ?? 2) - (currencyOrder[currencyB] ?? 2) ||
+                (sort === "price-low" ? 1 : -1) * (Number(a.price || 0) - Number(b.price || 0));
+        }
+        return new Date(b.created_at || 0) - new Date(a.created_at || 0);
     });
 
     const visible = filtered.slice(0, productRowsVisible);
@@ -751,8 +768,18 @@ function renderProducts() {
     }).join("");
 }
 
+function resetProductList() {
+    if ($("productSearch")) $("productSearch").value = "";
+    if ($("productFilter")) $("productFilter").value = "all";
+    if ($("productSort")) $("productSort").value = "newest";
+    productRowsVisible = DASHBOARD_PAGE_SIZE;
+    renderProducts();
+}
+
 if ($("productSearch")) $("productSearch").addEventListener("input", () => { productRowsVisible = DASHBOARD_PAGE_SIZE; renderProducts(); });
 if ($("productFilter")) $("productFilter").addEventListener("change", () => { productRowsVisible = DASHBOARD_PAGE_SIZE; renderProducts(); });
+if ($("productSort")) $("productSort").addEventListener("change", () => { productRowsVisible = DASHBOARD_PAGE_SIZE; renderProducts(); });
+if ($("clearProductFilters")) $("clearProductFilters").addEventListener("click", resetProductList);
 
 
 /* 12. PRODUCT FORM */
