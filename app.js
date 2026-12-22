@@ -716,42 +716,72 @@ async function searchEntireMarketplace() {
         return;
     }
 
+    const searchWords = safeQuery.split(/\\s+/).filter(Boolean);
+
     if (productGrid) productGrid.innerHTML = '<div class="loading"><p>Searching all maKlubo products...</p></div>';
     if (productCount) productCount.textContent = "Searching all products...";
 
     try {
-        const searchWords = safeQuery.split(/\\s+/).filter(Boolean);
-        let productQuery = db.from("products")
-            .select("id, name, price, currency, photo_url, description, category, location, available, seller_id, inventory_type, stock_quantity, size_stock, created_at")
-            .eq("available", true)
-            .order("created_at", { ascending: false })
-            .limit(200);
-        let sellerQuery = db.from("sellers")
-            .select("id, name, shop_name, shop_slug, location")
-            .limit(100);
-
-        // Each word may match a different field, but all words must match.
-        // This supports searches such as "red dress" and "phone Monrovia".
-        searchWords.forEach(word => {
+        // Search each word independently. This builds a broad candidate set;
+        // the final all-words match below checks product AND seller details.
+        const productSearches = await Promise.all(searchWords.map(word => {
             const pattern = "%" + word + "%";
-            productQuery = productQuery.or(
-                "name.ilike." + pattern +
-                ",category.ilike." + pattern +
-                ",location.ilike." + pattern +
-                ",description.ilike." + pattern
-            );
-            sellerQuery = sellerQuery.or(
-                "name.ilike." + pattern +
-                ",shop_name.ilike." + pattern +
-                ",location.ilike." + pattern
-            );
+            return db.from("products")
+                .select("id, name, price, currency, photo_url, description, category, location, available, seller_id, inventory_type, stock_quantity, size_stock, created_at")
+                .eq("available", true)
+                .or("name.ilike." + pattern + ",category.ilike." + pattern + ",location.ilike." + pattern + ",description.ilike." + pattern)
+                .order("created_at", { ascending: false })
+                .limit(200);
+        }));
+
+        const sellerSearches = await Promise.all(searchWords.map(word => {
+            const pattern = "%" + word + "%";
+            return db.from("sellers")
+                .select("id, name, shop_name, shop_slug, location")
+                .or("name.ilike." + pattern + ",shop_name.ilike." + pattern + ",location.ilike." + pattern)
+                .limit(100);
+        }));
+
+        if (requestId !== marketplaceSearchRequest) return;
+        const productError = productSearches.find(result => result.error)?.error;
+        if (productError) throw productError;
+        sellerSearches.forEach(result => {
+            if (result.error) console.warn("A seller search term could not be loaded:", result.error);
         });
 
-        const [productResult, sellerResult] = await Promise.all([
-            productQuery,
-            sellerQuery
-        ]);
+        const sellers = [...new Map(
+            sellerSearches.flatMap(result => result.data || []).map(seller => [seller.id, seller])
+        ).values()];
+        const sellerIds = [...new Set(sellers.map(seller => seller.id).filter(Boolean))];
+        let sellerProducts = [];
+        if (sellerIds.length) {
+            const result = await db.from("products")
+                .select("id, name, price, currency, photo_url, description, category, location, available, seller_id, inventory_type, stock_quantity, size_stock, created_at")
+                .eq("available", true)
+                .in("seller_id", sellerIds)
+                .order("created_at", { ascending: false })
+                .limit(200);
+            if (result.error) console.warn("Products from matching shops could not be loaded:", result.error);
+            else sellerProducts = result.data || [];
+        }
 
+        if (requestId !== marketplaceSearchRequest) return;
+
+        const allMatches = [
+            ...productSearches.flatMap(result => result.data || []),
+            ...sellerProducts
+        ];
+        const uniqueProducts = [...new Map(allMatches.map(product => [product.id, product])).values()];
+        const allSellerIds = [...new Set(uniqueProducts.map(product => product.seller_id).filter(Boolean))];
+        const sellerMap = Object.fromEntries(sellers.map(seller => [seller.id, seller]));
+
+        const missingSellerIds = allSellerIds.filter(id => !sellerMap[id]);
+        if (missingSellerIds.length) {
+            const result = await db.from("sellers")
+                .select("id, name, shop_name, shop_slug, location")
+                .in("id", missingSellerIds);
+            if (!result.error) (result.data || []).forEach(seller => { sellerMap[seller.id] = seller; });
+        }
         if (requestId !== marketplaceSearchRequest) return;
         if (productResult.error) throw productResult.error;
         if (sellerResult.error) console.warn("Seller search returned an error:", sellerResult.error);
@@ -792,16 +822,28 @@ async function searchEntireMarketplace() {
         if (requestId !== marketplaceSearchRequest) return;
 
         const verified = new Set(verification.filter(([, value]) => value).map(([id]) => id));
-        const matches = uniqueProducts.map(product => ({
-            ...product,
-            sellers: { ...(sellerMap[product.seller_id] || {}), maklubo_verified: verified.has(product.seller_id) },
-            maklubo_verified: verified.has(product.seller_id)
-        })).filter(product => {
+        const matches = uniqueProducts.map(product => {
+            const seller = sellerMap[product.seller_id] || {};
+            return {
+                ...product,
+                sellers: { ...seller, maklubo_verified: verified.has(product.seller_id) },
+                maklubo_verified: verified.has(product.seller_id),
+                _searchText: [
+                    product.name, product.category, product.location, product.description,
+                    seller.shop_name, seller.name, seller.location
+                ].filter(Boolean).join(" ").toLowerCase()
+            };
+        }).filter(product => {
+            const allWordsMatch = searchWords.every(word => product._searchText.includes(word.toLowerCase()));
             const stock = getStockQuantity(product);
-            return stock === null || stock > 0;
-        });
+            return allWordsMatch && (stock === null || stock > 0);
+        }).map(({ _searchText, ...product }) => product);
 
-        const matchingShops = sellers.map(seller => ({
+        const matchingShops = sellers.filter(seller => {
+            const searchable = [seller.shop_name, seller.name, seller.location]
+                .filter(Boolean).join(" ").toLowerCase();
+            return searchWords.every(word => searchable.includes(word.toLowerCase()));
+        }).map(seller => ({
             ...seller,
             maklubo_verified: verified.has(seller.id)
         }));
