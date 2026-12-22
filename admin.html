@@ -630,6 +630,31 @@ footer{padding:25px;color:var(--muted);font-size:11px;text-align:center}
 
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
 <script>
+// EARLY STARTUP DIAGNOSTIC: expose errors that occur before admin initialization.
+(function(){
+  const badge = document.getElementById("roleBadge");
+  if (badge) badge.textContent = "ADMIN SCRIPT STARTED";
+  window.addEventListener("error", function(event) {
+    const target = document.getElementById("roleBadge");
+    const message = document.getElementById("globalMessage");
+    if (target) target.textContent = "ADMIN SCRIPT ERROR";
+    if (message) {
+      message.textContent = "Admin page script error: " + (event.message || "Unknown JavaScript error") +
+        (event.filename ? " (" + event.filename.split("/").pop() + ":" + event.lineno + ")" : "");
+      message.className = "message error";
+    }
+  });
+  window.addEventListener("unhandledrejection", function(event) {
+    const target = document.getElementById("roleBadge");
+    const message = document.getElementById("globalMessage");
+    if (target) target.textContent = "ADMIN REQUEST ERROR";
+    if (message) {
+      const reason = event.reason && event.reason.message ? event.reason.message : String(event.reason || "Unknown promise error");
+      message.textContent = "Admin page request error: " + reason;
+      message.className = "message error";
+    }
+  });
+})();
 // ======================================================
 // SUPABASE CONFIGURATION
 // ======================================================
