@@ -709,21 +709,20 @@ async function searchEntireMarketplace() {
         return;
     }
 
-    // Keep searches safe for PostgREST filter syntax.
-    const safeQuery = query.replace(/[,%()]/g, " ").replace(/\\s+/g, " ").trim();
-    if (!safeQuery) {
+    // Normalize punctuation and split the query into individual search terms.
+    const safeQuery = query.replace(/[,%()]/g, " ").replace(/\s+/g, " ").trim();
+    const searchWords = safeQuery.split(/\s+/).filter(Boolean);
+    if (!searchWords.length) {
         searchProducts();
         return;
     }
-
-    const searchWords = safeQuery.split(/\\s+/).filter(Boolean);
 
     if (productGrid) productGrid.innerHTML = '<div class="loading"><p>Searching all maKlubo products...</p></div>';
     if (productCount) productCount.textContent = "Searching all products...";
 
     try {
-        // Search each word independently. This builds a broad candidate set;
-        // the final all-words match below checks product AND seller details.
+        // Build candidate products and sellers from each term independently.
+        // A term can therefore match product data OR seller data.
         const productSearches = await Promise.all(searchWords.map(word => {
             const pattern = "%" + word + "%";
             return db.from("products")
@@ -753,6 +752,7 @@ async function searchEntireMarketplace() {
             sellerSearches.flatMap(result => result.data || []).map(seller => [seller.id, seller])
         ).values()];
         const sellerIds = [...new Set(sellers.map(seller => seller.id).filter(Boolean))];
+
         let sellerProducts = [];
         if (sellerIds.length) {
             const result = await db.from("products")
@@ -773,8 +773,8 @@ async function searchEntireMarketplace() {
         ];
         const uniqueProducts = [...new Map(allMatches.map(product => [product.id, product])).values()];
         const allSellerIds = [...new Set(uniqueProducts.map(product => product.seller_id).filter(Boolean))];
-        const sellerMap = Object.fromEntries(sellers.map(seller => [seller.id, seller]));
 
+        const sellerMap = Object.fromEntries(sellers.map(seller => [seller.id, seller]));
         const missingSellerIds = allSellerIds.filter(id => !sellerMap[id]);
         if (missingSellerIds.length) {
             const result = await db.from("sellers")
@@ -782,38 +782,8 @@ async function searchEntireMarketplace() {
                 .in("id", missingSellerIds);
             if (!result.error) (result.data || []).forEach(seller => { sellerMap[seller.id] = seller; });
         }
-        if (requestId !== marketplaceSearchRequest) return;
-        if (productResult.error) throw productResult.error;
-        if (sellerResult.error) console.warn("Seller search returned an error:", sellerResult.error);
-
-        const sellers = sellerResult.data || [];
-        const sellerIds = [...new Set(sellers.map(seller => seller.id).filter(Boolean))];
-        let sellerProducts = [];
-        if (sellerIds.length) {
-            const result = await db.from("products")
-                .select("id, name, price, currency, photo_url, description, category, location, available, seller_id, inventory_type, stock_quantity, size_stock, created_at")
-                .eq("available", true)
-                .in("seller_id", sellerIds)
-                .order("created_at", { ascending: false })
-                .limit(200);
-            if (result.error) console.warn("Products from matching shops could not be loaded:", result.error);
-            else sellerProducts = result.data || [];
-        }
 
         if (requestId !== marketplaceSearchRequest) return;
-
-        const allMatches = [...(productResult.data || []), ...sellerProducts];
-        const uniqueProducts = [...new Map(allMatches.map(product => [product.id, product])).values()];
-        const allSellerIds = [...new Set(uniqueProducts.map(product => product.seller_id).filter(Boolean))];
-        const sellerMap = Object.fromEntries(sellers.map(seller => [seller.id, seller]));
-
-        const missingSellerIds = allSellerIds.filter(id => !sellerMap[id]);
-        if (missingSellerIds.length) {
-            const result = await db.from("sellers")
-                .select("id, name, shop_name, shop_slug, location")
-                .in("id", missingSellerIds);
-            if (!result.error) (result.data || []).forEach(seller => { sellerMap[seller.id] = seller; });
-        }
 
         const verification = await Promise.all(allSellerIds.map(async sellerId => {
             const { data, error } = await db.rpc("is_klubo_verified_seller", { p_seller_id: sellerId });
@@ -824,14 +794,16 @@ async function searchEntireMarketplace() {
         const verified = new Set(verification.filter(([, value]) => value).map(([id]) => id));
         const matches = uniqueProducts.map(product => {
             const seller = sellerMap[product.seller_id] || {};
+            const searchText = [
+                product.name, product.category, product.location, product.description,
+                seller.shop_name, seller.name, seller.location
+            ].filter(Boolean).join(" ").toLowerCase();
+
             return {
                 ...product,
                 sellers: { ...seller, maklubo_verified: verified.has(product.seller_id) },
                 maklubo_verified: verified.has(product.seller_id),
-                _searchText: [
-                    product.name, product.category, product.location, product.description,
-                    seller.shop_name, seller.name, seller.location
-                ].filter(Boolean).join(" ").toLowerCase()
+                _searchText: searchText
             };
         }).filter(product => {
             const allWordsMatch = searchWords.every(word => product._searchText.includes(word.toLowerCase()));
@@ -847,6 +819,7 @@ async function searchEntireMarketplace() {
             ...seller,
             maklubo_verified: verified.has(seller.id)
         }));
+
         products = matches;
         marketplaceShops = matchingShops;
         hasMoreProducts = false;
