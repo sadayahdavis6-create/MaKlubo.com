@@ -3312,3 +3312,23 @@ body.product-modal-open{overflow:hidden}
     .marketplace-toolbar { padding: 9px; gap: 7px; }
     .marketplace-toolbar .marketplace-quick-select { padding-left: 8px; padding-right: 6px; font-size: 11px; }
 }
+
+
+/* Customer product reporting */
+.report-product-button {
+    border: 1px solid #d7dee8;
+    background: #fff;
+    color: #475569;
+    border-radius: 8px;
+    padding: 9px 12px;
+    font: inherit;
+    font-size: 0.86rem;
+    cursor: pointer;
+    min-height: 38px;
+}
+.report-product-button:hover,
+.report-product-button:focus-visible {
+    border-color: #b42318;
+    color: #b42318;
+    outline-offset: 2px;
+}
