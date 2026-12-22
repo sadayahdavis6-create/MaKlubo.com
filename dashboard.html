@@ -680,11 +680,18 @@
 
       <div class="table-toolbar">
         <input type="search" id="productSearch" placeholder="Search your products...">
-        <select id="productFilter">
+        <select id="productFilter" aria-label="Filter products by availability">
           <option value="all">All Products</option>
           <option value="available">Available</option>
           <option value="unavailable">Unavailable</option>
         </select>
+        <select id="productSort" aria-label="Sort products">
+          <option value="newest">Newest first</option>
+          <option value="name">Name: A to Z</option>
+          <option value="price-low">Price: Low to High (LRD, then USD)</option>
+          <option value="price-high">Price: High to Low (LRD, then USD)</option>
+        </select>
+        <button type="button" id="clearProductFilters" class="secondary-button">Clear</button>
       </div>
 
       <div class="table-responsive">
