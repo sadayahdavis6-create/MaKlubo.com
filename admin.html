@@ -1663,16 +1663,17 @@ async function loadMarketplaceReports() {
   const body=document.getElementById("marketplaceReportsTable"); if(!body) return;
   body.innerHTML='<tr><td colspan="5" class="loader">Loading customer reports...</td></tr>';
   try {
-    let query=db.from("marketplace_reports").select("*").order("created_at",{ascending:false}).limit(200);
-    const filter=document.getElementById("reportStatusFilter")?.value || ""; if(filter) query=query.eq("status",filter);
-    const {data,error}=await query; if(error) throw error;
-    const reports=data || [];
-    const counts={pending:0,under_review:0,resolved:0,total:reports.length};
-    reports.forEach(r=>{if(Object.prototype.hasOwnProperty.call(counts,r.status)) counts[r.status]++;});
+    const {data,error}=await db.from("marketplace_reports").select("*").order("created_at",{ascending:false}).limit(200);
+    if(error) throw error;
+    const allReports=data || [];
+    const counts={pending:0,under_review:0,resolved:0,total:allReports.length};
+    allReports.forEach(r=>{if(Object.prototype.hasOwnProperty.call(counts,r.status)) counts[r.status]++;});
     document.getElementById("reportPendingCount").textContent=counts.pending;
     document.getElementById("reportReviewCount").textContent=counts.under_review;
     document.getElementById("reportResolvedCount").textContent=counts.resolved;
     document.getElementById("reportTotalCount").textContent=counts.total;
+    const filter=document.getElementById("reportStatusFilter")?.value || "";
+    const reports=filter ? allReports.filter(r=>r.status===filter) : allReports;
     if(!reports.length){body.innerHTML='<tr><td colspan="5" class="empty">No customer reports found.</td></tr>';return;}
     body.innerHTML=reports.map(r=>{
       const opts=["pending","under_review","resolved","dismissed"].map(st=>'<option value="'+st+'" '+(r.status===st?'selected':'')+'>'+({pending:"Pending",under_review:"Under Review",resolved:"Resolved",dismissed:"Dismissed"}[st])+'</option>').join("");
