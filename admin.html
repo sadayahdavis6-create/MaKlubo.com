@@ -651,6 +651,7 @@ if (!window.supabase || typeof window.supabase.createClient !== "function") {
 const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
 let currentUser = null;
+let currentSession = null;
 let currentRole = null;
 let sellersData = [];
 let paymentsData = [];
@@ -727,19 +728,30 @@ function withAdminTimeout(promise, label, milliseconds = 15000) {
 }
 
 async function adminRequest(action,extra={}) {
-  const sessionResult = await withAdminTimeout(
-    db.auth.getSession(),
-    "Checking your login session"
-  );
-  const session = sessionResult?.data?.session;
-  const sessionError = sessionResult?.error;
+  // Reuse the session already verified during page initialization. Calling
+  // getSession repeatedly here can leave the access check waiting on the
+  // browser auth lock before the Edge Function request is even sent.
+  let session = currentSession;
+  const expiresSoon = session?.expires_at &&
+    session.expires_at * 1000 < Date.now() + 60000;
 
-  if(sessionError || !session) {
-    throw new Error("Your login session has expired. Please sign in again.");
+  if (!session?.access_token || expiresSoon) {
+    const sessionResult = await withAdminTimeout(
+      db.auth.getSession(),
+      "Checking your login session"
+    );
+    if (sessionResult?.error || !sessionResult?.data?.session) {
+      throw new Error("Your login session has expired. Please sign in again.");
+    }
+    session = sessionResult.data.session;
+    currentSession = session;
   }
 
   const result = await withAdminTimeout(
-    db.functions.invoke("klubo-admin", { body:{action,...extra} }),
+    db.functions.invoke("klubo-admin", {
+      body:{action,...extra},
+      headers:{Authorization:"Bearer " + session.access_token}
+    }),
     "Verifying administrator access"
   );
   const data = result?.data;
@@ -781,6 +793,7 @@ async function initializeAdmin() {
       return;
     }
 
+    currentSession = session;
     currentUser = session.user;
     document.getElementById("sidebarEmail").textContent =
       currentUser.email || "Administrator";
