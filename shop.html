@@ -682,6 +682,51 @@
             color: #9aa6a0;
         }
 
+        /* PUBLIC SELLER PROFILE */
+        .public-seller-profile {
+            display:flex;
+            align-items:center;
+            gap:20px;
+            width:100%;
+            max-width:1100px;
+            margin:0 auto 26px;
+            padding:20px 24px;
+            background:#fff;
+            border:1px solid #dce8e5;
+            border-radius:18px;
+            box-shadow:0 8px 24px rgba(18,59,93,.06);
+        }
+        .public-seller-photo {
+            width:88px;
+            height:88px;
+            flex:0 0 88px;
+            border:3px solid #e5f4ef;
+            border-radius:50%;
+            object-fit:cover;
+            background:#e8f5f1;
+        }
+        .public-seller-details { min-width:0; }
+        .public-seller-eyebrow {
+            color:#087e83;
+            font-size:11px;
+            font-weight:800;
+            letter-spacing:.08em;
+            text-transform:uppercase;
+        }
+        .public-seller-details h2 {
+            margin:5px 0;
+            color:#123b5d;
+            font-size:20px;
+            overflow-wrap:anywhere;
+        }
+        .public-seller-details p {
+            margin:0;
+            color:#526b78;
+            line-height:1.6;
+            font-size:14px;
+            overflow-wrap:anywhere;
+        }
+
         /* TABLET */
 
         @media(max-width:1050px) {
@@ -702,6 +747,20 @@
         /* MOBILE */
 
         @media(max-width:700px) {
+            .public-seller-profile {
+                gap:14px;
+                margin-bottom:22px;
+                padding:16px;
+                border-radius:15px;
+            }
+            .public-seller-photo {
+                width:70px;
+                height:70px;
+                flex-basis:70px;
+            }
+            .public-seller-details h2 { font-size:18px; }
+            .public-seller-details p { font-size:13px; }
+
             .nav-container {
                 min-height: 66px;
                 padding: 12px 17px;
@@ -819,6 +878,19 @@
         /* SMALL PHONES */
 
         @media(max-width:390px) {
+            .public-seller-profile {
+                align-items:flex-start;
+                gap:12px;
+                padding:14px 12px;
+            }
+            .public-seller-photo {
+                width:58px;
+                height:58px;
+                flex-basis:58px;
+            }
+            .public-seller-details h2 { font-size:16px; }
+            .public-seller-details p { font-size:12px; }
+
             .nav-container {
                 padding: 11px 12px;
             }
@@ -972,11 +1044,12 @@ input:focus,select:focus,textarea:focus{border-color:#087E83;box-shadow:0 0 0 4p
     </section>
 
 
-    <section id="publicSellerProfile" style="display:flex;align-items:center;gap:18px;max-width:1100px;margin:0 auto 22px;padding:18px 22px;background:#fff;border:1px solid #dce8e5;border-radius:18px;box-shadow:0 8px 24px rgba(18,59,93,.06)">
-      <img id="publicSellerPhoto" src="https://placehold.co/112x112?text=Seller" alt="Seller profile photo" style="width:92px;height:92px;flex:0 0 92px;border-radius:50%;object-fit:cover;background:#e8f5f1">
-      <div style="min-width:0"><span style="color:#087e83;font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase">Meet the seller</span>
-        <h2 id="publicSellerName" style="margin:5px 0;color:#123b5d;font-size:20px">Seller</h2>
-        <p id="publicSellerBio" style="margin:0;color:#526b78;line-height:1.6;font-size:14px">Discover products from this seller on maKlubo.com.</p>
+    <section id="publicSellerProfile" class="public-seller-profile" aria-label="Seller profile">
+      <img id="publicSellerPhoto" src="https://placehold.co/112x112?text=Seller" alt="Seller profile photo" class="public-seller-photo" loading="lazy">
+      <div class="public-seller-details">
+        <span class="public-seller-eyebrow">Meet the seller</span>
+        <h2 id="publicSellerName">Seller</h2>
+        <p id="publicSellerBio">Discover products from this seller on maKlubo.com.</p>
       </div>
     </section>
 
