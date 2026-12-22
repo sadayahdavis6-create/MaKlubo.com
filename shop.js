@@ -331,7 +331,8 @@ function getFilteredProducts() {
             product.name,
             product.description,
             product.category,
-            product.location
+            product.location,
+            seller?.location
         ]
             .filter(Boolean)
             .join(" ")
