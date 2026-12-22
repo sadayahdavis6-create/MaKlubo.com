@@ -47,6 +47,7 @@ const shopSearch = document.getElementById("shopSearch");
 const categoryFilter = document.getElementById("categoryFilter");
 const sortProducts = document.getElementById("sortProducts");
 const productCount = document.getElementById("productCount");
+const clearShopFiltersButton = document.getElementById("clearShopFilters");
 
 
 // =====================================================
@@ -323,7 +324,7 @@ function getFilteredProducts() {
     const searchWords = String(shopSearch?.value || "")
         .trim()
         .toLowerCase()
-        .split(/\\s+/)
+        .split(/\s+/)
         .filter(Boolean);
 
     const selectedCategory = String(categoryFilter?.value || "")
@@ -406,6 +407,17 @@ function updateProductCount(count) {
 
     productCount.textContent =
         count + (count === 1 ? " product" : " products");
+}
+
+function updateClearFiltersButton() {
+    if (!clearShopFiltersButton) return;
+
+    const hasActiveFilters =
+        Boolean(String(shopSearch?.value || "").trim()) ||
+        Boolean(String(categoryFilter?.value || "")) ||
+        String(sortProducts?.value || "newest") !== "newest";
+
+    clearShopFiltersButton.hidden = !hasActiveFilters;
 }
 
 
@@ -626,6 +638,7 @@ function renderProducts() {
     const filteredProducts = getFilteredProducts();
 
     updateProductCount(filteredProducts.length);
+    updateClearFiltersButton();
 
     if (!products.length) {
         const empty = document.createElement("div");
@@ -641,7 +654,7 @@ function renderProducts() {
         const empty = document.createElement("div");
         empty.className = "empty-message";
         empty.textContent =
-            "No products match your search. Try another search or category.";
+            "No products match these filters. Clear filters or try a different search.";
 
         shopProducts.appendChild(empty);
         return;
@@ -745,6 +758,16 @@ if (categoryFilter) {
 
 if (sortProducts) {
     sortProducts.addEventListener("change", renderProducts);
+}
+
+if (clearShopFiltersButton) {
+    clearShopFiltersButton.addEventListener("click", function () {
+        if (shopSearch) shopSearch.value = "";
+        if (categoryFilter) categoryFilter.value = "";
+        if (sortProducts) sortProducts.value = "newest";
+        renderProducts();
+        shopSearch?.focus();
+    });
 }
 
 
