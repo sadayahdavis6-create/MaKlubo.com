@@ -589,7 +589,6 @@ signupForm.addEventListener("submit", async function(e) {
     await checkSignupIdentity(fullName, phone, shopName, email);
 
     setLoading(true, "Creating Your Account...");
-    const { data, error } = await db.auth.signUp({    setLoading(true, "Creating Your Account...");
     const { data, error } = await db.auth.signUp({
       email,
       password,
