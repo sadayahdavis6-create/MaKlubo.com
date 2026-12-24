@@ -39,15 +39,19 @@
 
         <form id="loginForm">
 
-          <label for="email">Email Address</label>
+          <label for="email">Email Address or Phone Number</label>
           <input
-            type="email"
+            type="text"
             id="email"
             name="email"
-            placeholder="Enter your email"
-            autocomplete="email"
+            placeholder="Enter email or +231 77 204 0790"
+            autocomplete="username"
+            inputmode="email"
             required
           >
+          <small style="display:block;margin-top:-8px;margin-bottom:14px;color:#667085;font-size:12px">
+            Use your registered email, or your verified Liberian phone number.
+          </small>
 
           <label for="password">Password</label>
           <input
