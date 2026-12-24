@@ -1130,6 +1130,44 @@ input:focus,select:focus,textarea:focus{border-color:#087E83;box-shadow:0 0 0 4p
             display: none;
         }
 
+
+        /* Final shop-specific overrides: navy verification seal and stronger seller profile */
+        #shopVerifiedBadge,
+        #shopVerifiedBadge svg,
+        #shopVerifiedBadge svg path:first-child {
+            color:#123B5D !important;
+        }
+        #shopVerifiedBadge svg path:first-child {
+            fill:#123B5D !important;
+        }
+        #publicSellerProfile {
+            min-height:200px;
+            padding:36px 42px;
+            background:linear-gradient(125deg,#ffffff 0%,#edf3f9 100%) !important;
+            border:1px solid #c7d5e5 !important;
+            border-left:7px solid #123B5D !important;
+            box-shadow:0 16px 38px rgba(18,59,93,.14) !important;
+        }
+        #publicSellerPhoto {
+            width:150px !important;
+            height:150px !important;
+            flex-basis:150px !important;
+        }
+        #publicSellerName { font-size:30px !important; color:#123B5D !important; }
+        #publicSellerBio { font-size:17px !important; line-height:1.75 !important; }
+        @media(max-width:700px) {
+            #publicSellerProfile { gap:18px; padding:24px 20px; }
+            #publicSellerPhoto { width:112px !important; height:112px !important; flex-basis:112px !important; }
+            #publicSellerName { font-size:24px !important; }
+            #publicSellerBio { font-size:15px !important; }
+        }
+        @media(max-width:390px) {
+            #publicSellerProfile { gap:13px; padding:18px 13px; }
+            #publicSellerPhoto { width:88px !important; height:88px !important; flex-basis:88px !important; }
+            #publicSellerName { font-size:20px !important; }
+            #publicSellerBio { font-size:14px !important; }
+        }
+
 </style>
 </head>
 
@@ -1389,7 +1427,7 @@ input:focus,select:focus,textarea:focus{border-color:#087E83;box-shadow:0 0 0 4p
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="analytics.js" defer></script>
-<script src="shop.js?v=sms-integration-20261224"></script>
+<script src="shop.js?v=navy-profile-20261224-2"></script>
 
 </body>
 </html>
