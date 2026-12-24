@@ -226,6 +226,7 @@ function displaySellerInfo() {
     if ($("welcomeName")) $("welcomeName").textContent = name;
     if ($("settingsShopName")) $("settingsShopName").value = sellerProfile.shop_name || "";
     if ($("settingsPhone")) $("settingsPhone").value = sellerProfile.phone || "";
+    if ($("settingsSmsNotifications")) $("settingsSmsNotifications").checked = sellerProfile.sms_notifications_enabled === true;
     if ($("settingsLocation")) $("settingsLocation").value = sellerProfile.location || "";
     if ($("settingsSlug")) $("settingsSlug").value = sellerProfile.shop_slug || "";
 
@@ -300,7 +301,8 @@ async function saveShopSettings(event) {
         shop_name: shopName,
         phone,
         location,
-        shop_slug: shopSlug
+        shop_slug: shopSlug,
+        sms_notifications_enabled: $("settingsSmsNotifications")?.checked === true
     };
 
     const { data, error } = await db
@@ -337,6 +339,31 @@ if ($("sellerProfilePhoto")) $("sellerProfilePhoto").addEventListener("change", 
     selectedSellerProfilePhoto = file;
     $("sellerProfilePreview").src = URL.createObjectURL(file);
 });
+async function notifyKluboOrderSms(orderId) {
+    try {
+        const { data, error } = await db.auth.getSession();
+        if (error || !data.session?.access_token) return;
+
+        const response = await fetch(SUPABASE_URL + "/functions/v1/klubo-sms", {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json",
+                "apikey": SUPABASE_KEY,
+                "Authorization": "Bearer " + data.session.access_token
+            },
+            body: JSON.stringify({ action: "order_status", order_id: orderId })
+        });
+
+        const result = await response.json().catch(() => ({}));
+        if (!response.ok || result.success !== true) {
+            console.warn("maKlubo customer SMS status update was not sent:", result.message || response.status);
+        }
+    } catch (error) {
+        // SMS must never block or undo a seller's successful order status update.
+        console.warn("maKlubo customer SMS notification failed:", error);
+    }
+}
+
 async function saveSellerProfile(event) {
     event.preventDefault();
 
@@ -1267,6 +1294,7 @@ window.confirmSellerOrder = async function(orderId) {
         return;
     }
 
+    void notifyKluboOrderSms(orderId);
     showMessage("Order confirmed successfully.");
 
     await Promise.all([loadOrders(), loadProducts()]);
@@ -1288,6 +1316,7 @@ window.markOrderDelivered = async function(orderId) {
         return;
     }
 
+    void notifyKluboOrderSms(orderId);
     showMessage("Order marked as delivered.");
     await loadOrders();
 };
