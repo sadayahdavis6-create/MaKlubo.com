@@ -277,7 +277,7 @@ a{color:var(--mamaklubo-teal)}
       </label>
       <label style="display:flex;gap:9px;align-items:flex-start;font-weight:normal;line-height:1.5;margin-top:12px;color:#98A2B3">
         <input type="radio" name="verificationMethod" value="sms" disabled style="width:auto;margin-top:3px">
-        <span><strong>SMS verification — coming soon</strong><br><small>SMS account verification will be available when live SMS delivery and phone-based account recovery are ready.</small></span>
+        <span><strong>SMS verification — coming soon</strong><br><small id="smsVerificationAvailability">Checking SMS availability...</small></span>
       </label>
     </div>
 
@@ -354,20 +354,54 @@ async function callKluboSms(payload) {
   return result;
 }
 
+let smsSignupAvailable = false;
+
 async function loadSellerOtpConfiguration() {
   try {
     const result = await callKluboSms({ action: "get_signup_config" });
-    sellerOtpRequired = result.require_seller_otp === true;
-    const panel = document.getElementById("sellerPhoneVerification");
-    if (panel) panel.hidden = !sellerOtpRequired;
+    smsSignupAvailable = result.sms_signup_available === true;
+    sellerOtpRequired = smsSignupAvailable;
+
+    const smsOption = document.querySelector('input[name="verificationMethod"][value="sms"]');
+    const smsLabel = smsOption?.closest("label");
+    if (smsOption) {
+      smsOption.disabled = !smsSignupAvailable;
+      if (smsLabel) smsLabel.style.color = smsSignupAvailable ? "#344054" : "#98A2B3";
+    }
+
+    const availabilityText = document.getElementById("smsVerificationAvailability");
+    if (availabilityText) {
+      availabilityText.textContent = smsSignupAvailable
+        ? "A one-time code will be sent to your phone."
+        : "SMS verification will be available after live SMS delivery is configured.";
+    }
+
+    updateVerificationMethodUI();
   } catch (error) {
-    // Fail closed: never require an OTP when the SMS configuration cannot be read.
+    smsSignupAvailable = false;
     sellerOtpRequired = false;
-    const panel = document.getElementById("sellerPhoneVerification");
-    if (panel) panel.hidden = true;
+    const smsOption = document.querySelector('input[name="verificationMethod"][value="sms"]');
+    if (smsOption) smsOption.disabled = true;
+    const availabilityText = document.getElementById("smsVerificationAvailability");
+    if (availabilityText) availabilityText.textContent = "SMS verification is temporarily unavailable. Please use email.";
+    updateVerificationMethodUI();
     console.warn("Seller SMS verification configuration unavailable:", error);
   }
 }
+
+function selectedVerificationMethod() {
+  return document.querySelector('input[name="verificationMethod"]:checked')?.value || "email";
+}
+
+function updateVerificationMethodUI() {
+  const smsSelected = selectedVerificationMethod() === "sms";
+  const panel = document.getElementById("sellerPhoneVerification");
+  if (panel) panel.hidden = !(smsSelected && smsSignupAvailable);
+}
+
+document.querySelectorAll('input[name="verificationMethod"]').forEach((radio) => {
+  radio.addEventListener("change", updateVerificationMethodUI);
+});
 
 function showOtpMessage(message, type = "info") {
   const element = document.getElementById("sellerOtpMessage");
@@ -426,12 +460,13 @@ document.getElementById("phone")?.addEventListener("input", () => {
   if (code) code.value = "";
 });
 
-async function checkSignupIdentity(name, phone, shopName) {
+async function checkSignupIdentity(name, phone, shopName, email) {
   const result = await callKluboSms({
     action: "check_signup_identity",
     name,
     phone,
-    shop_name: shopName
+    shop_name: shopName,
+    email
   });
 
   if (result.duplicate_name) {
@@ -442,6 +477,9 @@ async function checkSignupIdentity(name, phone, shopName) {
   }
   if (result.duplicate_shop_name) {
     throw new Error("This shop name is already registered. Please choose a different shop name.");
+  }
+  if (result.duplicate_email) {
+    throw new Error("This email is already linked to an account. Please log in or use Forgot Password.");
   }
 }
 
@@ -685,11 +723,49 @@ signupForm.addEventListener("submit", async function(e) {
   }
 
   const shopSlug = createShopSlug(shopName);
+  const verificationMethod = selectedVerificationMethod();
+
+  if (verificationMethod === "sms" && !smsSignupAvailable) {
+    showMessage("SMS verification is not ready yet. Please choose email verification.", "error");
+    return;
+  }
+  if (verificationMethod === "sms" && !verifiedSellerPhoneToken) {
+    showMessage("Please verify your phone number by SMS before creating your account.", "error");
+    return;
+  }
 
   setLoading(true, "Checking Your Details...");
 
   try {
-    await checkSignupIdentity(fullName, phone, shopName);
+    await checkSignupIdentity(fullName, phone, shopName, email);
+
+    if (verificationMethod === "sms") {
+      setLoading(true, "Creating Your Account...");
+      const created = await callKluboSms({
+        action: "create_sms_seller_account",
+        name: fullName,
+        phone,
+        shop_name: shopName,
+        shop_slug: shopSlug,
+        location,
+        email,
+        password,
+        verification_token: verifiedSellerPhoneToken,
+        sms_notifications_enabled: document.getElementById("smsNotificationsEnabled")?.checked === true
+      });
+
+      const { data: sessionData, error: signInError } = await db.auth.signInWithPassword({
+        phone: "+" + phone,
+        password
+      });
+      if (signInError) throw signInError;
+      if (!sessionData.user || !sessionData.session) {
+        throw new Error("Your account was created, but automatic sign-in did not complete. Please log in with your phone number.");
+      }
+      verifiedSellerPhoneToken = "";
+      await completeSellerProfile(sessionData.user);
+      return;
+    }
 
     setLoading(true, "Creating Your Account...");
     const { data, error } = await db.auth.signUp({
@@ -711,7 +787,7 @@ signupForm.addEventListener("submit", async function(e) {
           location: location,
           sms_notifications_enabled: document.getElementById("smsNotificationsEnabled")?.checked === true,
           verification_method: "email",
-          ...(sellerOtpRequired ? { phone_verification_token: verifiedSellerPhoneToken } : {})
+          verification_method: "email"
         }
       }
     });
