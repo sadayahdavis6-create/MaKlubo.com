@@ -475,9 +475,6 @@ async function checkSignupIdentity(name, phone, shopName, email) {
   if (result.duplicate_phone) {
     throw new Error("This phone number is already linked to a seller account. Please log in or use a different number.");
   }
-  if (result.duplicate_shop_name) {
-    throw new Error("This shop name is already registered. Please choose a different shop name.");
-  }
   if (result.duplicate_email) {
     throw new Error("This email is already linked to an account. Please log in or use Forgot Password.");
   }
@@ -702,10 +699,6 @@ signupForm.addEventListener("submit", async function(e) {
     showMessage(error.message, "error");
     return;
   }
-  if (sellerOtpRequired && !verifiedSellerPhoneToken) {
-    showMessage("Please verify your seller phone number before creating your account.", "error");
-    return;
-  }
   const shopName = document.getElementById("shopName").value.trim();
   const location = document.getElementById("location").value.trim();
   const email = document.getElementById("email").value.trim();
@@ -786,7 +779,6 @@ signupForm.addEventListener("submit", async function(e) {
           shop_slug: shopSlug,
           location: location,
           sms_notifications_enabled: document.getElementById("smsNotificationsEnabled")?.checked === true,
-          verification_method: "email",
           verification_method: "email"
         }
       }
@@ -796,6 +788,13 @@ signupForm.addEventListener("submit", async function(e) {
 
     if (!data.user) {
       throw new Error("Supabase did not return a user.");
+    }
+
+    // Supabase may return an empty identities list when an email is already registered.
+    if (Array.isArray(data.user.identities) && data.user.identities.length === 0) {
+      document.getElementById("resendEmail").value = email;
+      document.getElementById("resendConfirmationPanel").classList.remove("hidden");
+      throw new Error("This email is already linked to an account. Log in, use Forgot Password, or resend its confirmation email if the account is still unverified.");
     }
 
     // If Supabase immediately returns a session, check profile.
@@ -824,6 +823,11 @@ signupForm.addEventListener("submit", async function(e) {
     signupForm.classList.remove("hidden");
 
     const errorText = String(error?.message || "");
+    if (errorText.toLowerCase().includes("email is already linked")) {
+      document.getElementById("resendEmail").value = email;
+      document.getElementById("resendConfirmationPanel").classList.remove("hidden");
+    }
+
     const lowerError = errorText.toLowerCase();
     const friendlyError =
       lowerError.includes("already registered") ||
