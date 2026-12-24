@@ -215,20 +215,23 @@
             display:inline-flex;
             align-items:center;
             justify-content:center;
-            width:28px;
-            height:28px;
-            margin:10px 0 0 2px;
+            width:32px;
+            height:32px;
+            margin:10px 0 0 5px;
             padding:0;
             border-radius:50%;
             background:transparent;
-            color:#0866ff;
+            color:#123B5D;
             vertical-align:middle;
-            filter:drop-shadow(0 3px 7px rgba(0,0,0,.16));
+            filter:drop-shadow(0 3px 7px rgba(18,59,93,.22));
         }
         .shop-verified-badge svg {
             display:block;
-            width:28px;
-            height:28px;
+            width:32px;
+            height:32px;
+        }
+        .shop-verified-badge svg path:first-child {
+            fill:#123B5D !important;
         }
         .shop-verified-badge[hidden] { display:none !important; }
         .shop-product-verified {
@@ -734,31 +737,35 @@
 
         /* PUBLIC SELLER PROFILE */
         .public-seller-profile {
+            position:relative;
             display:flex;
             align-items:center;
-            gap:24px;
+            gap:30px;
             width:100%;
-            max-width:1100px;
-            margin:0 auto 30px;
-            padding:28px 30px;
-            background:#fff;
-            border:1px solid #dce8e5;
-            border-radius:22px;
-            box-shadow:0 10px 28px rgba(18,59,93,.08);
+            max-width:1160px;
+            min-height:190px;
+            margin:0 auto 36px;
+            padding:34px 40px;
+            background:linear-gradient(120deg,#ffffff 0%,#f0f5fa 100%);
+            border:1px solid #cbd8e7;
+            border-left:6px solid #123B5D;
+            border-radius:24px;
+            box-shadow:0 14px 34px rgba(18,59,93,.12);
         }
         .public-seller-photo {
-            width:116px;
-            height:116px;
-            flex:0 0 116px;
-            border:4px solid #e5f4ef;
+            width:148px;
+            height:148px;
+            flex:0 0 148px;
+            border:5px solid #ffffff;
             border-radius:50%;
             object-fit:cover;
-            background:#e8f5f1;
+            background:#e8f0f7;
+            box-shadow:0 5px 18px rgba(18,59,93,.18);
         }
-        .public-seller-details { min-width:0; }
+        .public-seller-details { min-width:0; flex:1; }
         .public-seller-eyebrow {
-            color:#087e83;
-            font-size:12px;
+            color:#123B5D;
+            font-size:13px;
             font-weight:850;
             letter-spacing:.09em;
             text-transform:uppercase;
@@ -766,15 +773,15 @@
         .public-seller-details h2 {
             margin:7px 0;
             color:#123b5d;
-            font-size:25px;
-            line-height:1.25;
+            font-size:30px;
+            line-height:1.2;
             overflow-wrap:anywhere;
         }
         .public-seller-details p {
             margin:0;
             color:#526b78;
-            line-height:1.7;
-            font-size:16px;
+            line-height:1.75;
+            font-size:17px;
             overflow-wrap:anywhere;
         }
 
@@ -799,18 +806,18 @@
 
         @media(max-width:700px) {
             .public-seller-profile {
-                gap:18px;
-                margin-bottom:24px;
-                padding:22px 20px;
-                border-radius:18px;
+                gap:20px;
+                margin-bottom:28px;
+                padding:24px 22px;
+                border-radius:20px;
             }
             .public-seller-photo {
-                width:96px;
-                height:96px;
-                flex-basis:96px;
+                width:116px;
+                height:116px;
+                flex-basis:116px;
             }
-            .public-seller-details h2 { font-size:22px; }
-            .public-seller-details p { font-size:15px; }
+            .public-seller-details h2 { font-size:25px; }
+            .public-seller-details p { font-size:16px; }
 
             .nav-container {
                 min-height: 66px;
@@ -935,11 +942,11 @@
                 padding:18px 14px;
             }
             .public-seller-photo {
-                width:78px;
-                height:78px;
-                flex-basis:78px;
+                width:88px;
+                height:88px;
+                flex-basis:88px;
             }
-            .public-seller-details h2 { font-size:19px; }
+            .public-seller-details h2 { font-size:21px; }
             .public-seller-details p { font-size:14px; }
 
             .nav-container {
