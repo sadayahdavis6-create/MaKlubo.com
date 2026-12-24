@@ -200,6 +200,16 @@ a{color:var(--mamaklubo-teal)}
 
   <div id="message" class="message" role="status" aria-live="polite"></div>
 
+  <div id="resendConfirmationPanel" class="hidden" style="margin:18px 0;padding:16px;border:1px solid #DCE8E5;border-radius:12px;background:#F8FBFA">
+    <strong style="display:block;color:#123B5D;margin-bottom:7px">Didn't receive your confirmation email?</strong>
+    <p style="font-size:13px;line-height:1.5;color:#526B78;margin-bottom:10px">Check your Spam or Junk folder first. You can also request another confirmation email below.</p>
+    <label for="resendEmail">Email address</label>
+    <input type="email" id="resendEmail" autocomplete="email" placeholder="Enter your registration email">
+    <button type="button" id="resendConfirmationButton">Resend Confirmation Email</button>
+    <p style="font-size:13px;margin-top:12px;text-align:center">Already have an account? <a href="login.html">Log in</a></p>
+  </div>
+
+
   <form id="signupForm">
 
     <div class="field">
@@ -259,6 +269,19 @@ a{color:var(--mamaklubo-teal)}
       <input type="email" id="email" autocomplete="email" required>
     </div>
 
+    <div class="field" style="padding:14px;border:1px solid #DCE8E5;border-radius:12px;background:#F8FBFA">
+      <label style="margin-bottom:10px">How would you like to verify your account?</label>
+      <label style="display:flex;gap:9px;align-items:flex-start;font-weight:normal;line-height:1.5">
+        <input type="radio" name="verificationMethod" value="email" checked style="width:auto;margin-top:3px">
+        <span><strong>Email verification</strong><br><small>Receive a confirmation link in your email.</small></span>
+      </label>
+      <label style="display:flex;gap:9px;align-items:flex-start;font-weight:normal;line-height:1.5;margin-top:12px;color:#98A2B3">
+        <input type="radio" name="verificationMethod" value="sms" disabled style="width:auto;margin-top:3px">
+        <span><strong>SMS verification — coming soon</strong><br><small>SMS account verification will be available when live SMS delivery and phone-based account recovery are ready.</small></span>
+      </label>
+    </div>
+
+
     <div class="field">
       <label for="password">Password</label>
       <input type="password" id="password"
@@ -313,6 +336,7 @@ const pageHeading = document.getElementById("pageHeading");
 let completingProfile = false;
 let sellerOtpRequired = false;
 let verifiedSellerPhoneToken = "";
+let pendingConfirmationEmail = "";
 
 async function callKluboSms(payload) {
   const response = await fetch(SUPABASE_URL + "/functions/v1/klubo-sms", {
@@ -401,6 +425,63 @@ document.getElementById("phone")?.addEventListener("input", () => {
   const code = document.getElementById("sellerOtpCode");
   if (code) code.value = "";
 });
+
+async function checkSignupIdentity(name, phone, shopName) {
+  const result = await callKluboSms({
+    action: "check_signup_identity",
+    name,
+    phone,
+    shop_name: shopName
+  });
+
+  if (result.duplicate_name) {
+    throw new Error("This full name is already linked to a seller account. Please log in to your existing account or contact support.");
+  }
+  if (result.duplicate_phone) {
+    throw new Error("This phone number is already linked to a seller account. Please log in or use a different number.");
+  }
+  if (result.duplicate_shop_name) {
+    throw new Error("This shop name is already registered. Please choose a different shop name.");
+  }
+}
+
+async function resendConfirmationEmail() {
+  const email = document.getElementById("resendEmail").value.trim();
+  const button = document.getElementById("resendConfirmationButton");
+
+  if (!email) {
+    showMessage("Enter the email address used during registration.", "error");
+    return;
+  }
+
+  button.disabled = true;
+  button.textContent = "Sending...";
+
+  try {
+    const { error } = await db.auth.resend({
+      type: "signup",
+      email,
+      options: { emailRedirectTo: getSignupRedirectURL() }
+    });
+
+    if (error) throw error;
+
+    pendingConfirmationEmail = email;
+    showMessage("Your confirmation email request has been submitted. Check your inbox and Spam/Junk folder. If this email already belongs to an account, please log in instead.", "success");
+  } catch (error) {
+    const detail = String(error?.message || "").toLowerCase();
+    if (detail.includes("rate") || detail.includes("too many")) {
+      showMessage("A confirmation email was recently requested. Please wait a little before trying again.", "error");
+    } else {
+      showMessage(error.message || "We could not resend the confirmation email. Please try again.", "error");
+    }
+  } finally {
+    button.disabled = false;
+    button.textContent = "Resend Confirmation Email";
+  }
+}
+
+document.getElementById("resendConfirmationButton")?.addEventListener("click", resendConfirmationEmail);
 
 function showMessage(message, type = "info") {
   messageBox.textContent = message;
@@ -605,9 +686,12 @@ signupForm.addEventListener("submit", async function(e) {
 
   const shopSlug = createShopSlug(shopName);
 
-  setLoading(true, "Creating Your Account...");
+  setLoading(true, "Checking Your Details...");
 
   try {
+    await checkSignupIdentity(fullName, phone, shopName);
+
+    setLoading(true, "Creating Your Account...");
     const { data, error } = await db.auth.signUp({
       email,
       password,
@@ -626,6 +710,7 @@ signupForm.addEventListener("submit", async function(e) {
           shop_slug: shopSlug,
           location: location,
           sms_notifications_enabled: document.getElementById("smsNotificationsEnabled")?.checked === true,
+          verification_method: "email",
           ...(sellerOtpRequired ? { phone_verification_token: verifiedSellerPhoneToken } : {})
         }
       }
@@ -643,14 +728,17 @@ signupForm.addEventListener("submit", async function(e) {
       return;
     }
 
-    // Email confirmation is required.
+    // Email confirmation is required for the selected verification method.
+    pendingConfirmationEmail = email;
+    document.getElementById("resendEmail").value = email;
+    document.getElementById("resendConfirmationPanel").classList.remove("hidden");
     signupForm.classList.add("hidden");
     pageHeading.textContent = "Confirm Your Email";
 
     showMessage(
       "Registration has started. Please open the confirmation email sent to " +
       email +
-      ". After confirming, you will return here and your seller profile will be checked.",
+      ". After confirming, you will return here and your seller profile will be checked. If this email already belongs to an account, please log in.",
       "success"
     );
 
@@ -659,10 +747,17 @@ signupForm.addEventListener("submit", async function(e) {
 
     signupForm.classList.remove("hidden");
 
-    showMessage(
-      error.message || "Unable to create your account. Please try again.",
-      "error"
-    );
+    const errorText = String(error?.message || "");
+    const lowerError = errorText.toLowerCase();
+    const friendlyError =
+      lowerError.includes("already registered") ||
+      lowerError.includes("already been registered") ||
+      lowerError.includes("user exists") ||
+      lowerError.includes("email_exists")
+        ? "This email may already have an account. Please log in or use Forgot Password instead."
+        : errorText || "Unable to create your account. Please try again.";
+
+    showMessage(friendlyError, "error");
 
   } finally {
     setLoading(false);
