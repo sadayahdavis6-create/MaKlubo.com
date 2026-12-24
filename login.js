@@ -135,21 +135,33 @@ if (loginForm) {
         event.preventDefault();
         clearMessage();
 
-        const email = document.getElementById("email")?.value.trim();
+        const identifier = document.getElementById("email")?.value.trim();
         const password = document.getElementById("password")?.value;
 
-        if (!email || !password) {
-            showMessage("Please enter your email and password.", "error");
+        if (!identifier || !password) {
+            showMessage("Please enter your email or phone number and password.", "error");
             return;
+        }
+
+        const isEmail = identifier.includes("@");
+        let credentials;
+        if (isEmail) {
+            credentials = { email: identifier.toLowerCase(), password };
+        } else {
+            let digits = identifier.replace(/\\D/g, "");
+            if (digits.startsWith("231") && digits.length === 12) digits = digits.slice(3);
+            else if (digits.startsWith("0") && digits.length === 10) digits = digits.slice(1);
+            if (!/^\\d{9}$/.test(digits)) {
+                showMessage("Enter your registered email or a valid Liberian phone number.", "error");
+                return;
+            }
+            credentials = { phone: "+231" + digits, password };
         }
 
         setButtonLoading(loginButton, true, "Log In");
 
         try {
-            const { data, error } = await db.auth.signInWithPassword({
-                email,
-                password
-            });
+            const { data, error } = await db.auth.signInWithPassword(credentials);
 
             if (error) throw error;
 
