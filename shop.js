@@ -42,6 +42,7 @@ const submitButton = document.getElementById("submitOrder");
 
 const customerNameInput = document.getElementById("customerName");
 const customerPhoneInput = document.getElementById("customerPhone");
+const customerSmsConsentInput = document.getElementById("customerSmsConsent");
 
 const shopSearch = document.getElementById("shopSearch");
 const categoryFilter = document.getElementById("categoryFilter");
@@ -1095,7 +1096,8 @@ if (orderForm) {
                     p_customer_name: name,
                     p_customer_phone: phone,
                     p_quantity: quantity,
-                    p_selected_size: size || null
+                    p_selected_size: size || null,
+                    p_customer_sms_consent: customerSmsConsentInput?.checked === true
                 }
             );
 
@@ -1113,6 +1115,24 @@ if (orderForm) {
             }
 
             const orderId = getOrderIdFromResponse(result);
+
+            // Request SMS independently. This never replaces or edits the WhatsApp order message below.
+            // keepalive lets the small request continue while the browser opens WhatsApp.
+            if (orderId && result.sms_token) {
+                fetch(SUPABASE_URL + "/functions/v1/klubo-sms", {
+                    method: "POST",
+                    keepalive: true,
+                    headers: {
+                        "Content-Type": "application/json",
+                        "apikey": SUPABASE_KEY
+                    },
+                    body: JSON.stringify({
+                        action: "order_created",
+                        order_id: orderId,
+                        sms_token: result.sms_token
+                    })
+                }).catch(error => console.warn("maKlubo SMS notification could not be requested:", error));
+            }
 
             const orderCurrency = String(
                 result.currency || getProductCurrency(selectedProduct)
