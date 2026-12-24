@@ -42,7 +42,6 @@ const submitButton = document.getElementById("submitOrder");
 
 const customerNameInput = document.getElementById("customerName");
 const customerPhoneInput = document.getElementById("customerPhone");
-const customerSmsConsentInput = document.getElementById("customerSmsConsent");
 
 const shopSearch = document.getElementById("shopSearch");
 const categoryFilter = document.getElementById("categoryFilter");
@@ -1097,7 +1096,7 @@ if (orderForm) {
                     p_customer_phone: phone,
                     p_quantity: quantity,
                     p_selected_size: size || null,
-                    p_customer_sms_consent: customerSmsConsentInput?.checked === true
+                    p_customer_sms_consent: false
                 }
             );
 
