@@ -148,10 +148,10 @@ if (loginForm) {
         if (isEmail) {
             credentials = { email: identifier.toLowerCase(), password };
         } else {
-            let digits = identifier.replace(/\\D/g, "");
+            let digits = identifier.replace(/\D/g, "");
             if (digits.startsWith("231") && digits.length === 12) digits = digits.slice(3);
             else if (digits.startsWith("0") && digits.length === 10) digits = digits.slice(1);
-            if (!/^\\d{9}$/.test(digits)) {
+            if (!/^\d{9}$/.test(digits)) {
                 showMessage("Enter your registered email or a valid Liberian phone number.", "error");
                 return;
             }
