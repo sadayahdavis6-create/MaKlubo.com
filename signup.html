@@ -241,18 +241,6 @@ a{color:var(--mamaklubo-teal)}
       <small>Optional. Your existing WhatsApp contact will continue working as usual.</small>
     </div>
 
-    <div class="field" id="sellerPhoneVerification" hidden style="padding:14px;border:1px solid #d9e2ec;border-radius:12px">
-      <strong>Verify your seller phone number</strong>
-      <p style="margin:6px 0 10px;color:#667085;font-size:13px">We will send a one-time code to the phone number above.</p>
-      <button type="button" id="sendSellerOtp">Send verification code</button>
-      <div id="sellerOtpEntry" hidden style="margin-top:12px">
-        <label for="sellerOtpCode">6-digit verification code</label>
-        <input type="text" id="sellerOtpCode" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="Enter code">
-        <button type="button" id="verifySellerOtp" style="margin-top:8px">Verify phone number</button>
-      </div>
-      <small id="sellerOtpMessage" role="status" aria-live="polite"></small>
-    </div>
-
     <div class="field">
       <label for="shopName">Shop Name</label>
       <input type="text" id="shopName" required>
@@ -268,19 +256,6 @@ a{color:var(--mamaklubo-teal)}
       <label for="email">Email Address</label>
       <input type="email" id="email" autocomplete="email" required>
     </div>
-
-    <div class="field" style="padding:14px;border:1px solid #DCE8E5;border-radius:12px;background:#F8FBFA">
-      <label style="margin-bottom:10px">How would you like to verify your account?</label>
-      <label style="display:flex;gap:9px;align-items:flex-start;font-weight:normal;line-height:1.5">
-        <input type="radio" name="verificationMethod" value="email" checked style="width:auto;margin-top:3px">
-        <span><strong>Email verification</strong><br><small>Receive a confirmation link in your email.</small></span>
-      </label>
-      <label style="display:flex;gap:9px;align-items:flex-start;font-weight:normal;line-height:1.5;margin-top:12px;color:#98A2B3">
-        <input type="radio" name="verificationMethod" value="sms" disabled style="width:auto;margin-top:3px">
-        <span><strong>SMS verification — coming soon</strong><br><small id="smsVerificationAvailability">Checking SMS availability...</small></span>
-      </label>
-    </div>
-
 
     <div class="field">
       <label for="password">Password</label>
@@ -334,8 +309,6 @@ const messageBox = document.getElementById("message");
 const pageHeading = document.getElementById("pageHeading");
 
 let completingProfile = false;
-let sellerOtpRequired = false;
-let verifiedSellerPhoneToken = "";
 let pendingConfirmationEmail = "";
 
 async function callKluboSms(payload) {
@@ -353,112 +326,6 @@ async function callKluboSms(payload) {
   }
   return result;
 }
-
-let smsSignupAvailable = false;
-
-async function loadSellerOtpConfiguration() {
-  try {
-    const result = await callKluboSms({ action: "get_signup_config" });
-    smsSignupAvailable = result.sms_signup_available === true;
-    sellerOtpRequired = smsSignupAvailable;
-
-    const smsOption = document.querySelector('input[name="verificationMethod"][value="sms"]');
-    const smsLabel = smsOption?.closest("label");
-    if (smsOption) {
-      smsOption.disabled = !smsSignupAvailable;
-      if (smsLabel) smsLabel.style.color = smsSignupAvailable ? "#344054" : "#98A2B3";
-    }
-
-    const availabilityText = document.getElementById("smsVerificationAvailability");
-    if (availabilityText) {
-      availabilityText.textContent = smsSignupAvailable
-        ? "A one-time code will be sent to your phone."
-        : "SMS verification will be available after live SMS delivery is configured.";
-    }
-
-    updateVerificationMethodUI();
-  } catch (error) {
-    smsSignupAvailable = false;
-    sellerOtpRequired = false;
-    const smsOption = document.querySelector('input[name="verificationMethod"][value="sms"]');
-    if (smsOption) smsOption.disabled = true;
-    const availabilityText = document.getElementById("smsVerificationAvailability");
-    if (availabilityText) availabilityText.textContent = "SMS verification is temporarily unavailable. Please use email.";
-    updateVerificationMethodUI();
-    console.warn("Seller SMS verification configuration unavailable:", error);
-  }
-}
-
-function selectedVerificationMethod() {
-  return document.querySelector('input[name="verificationMethod"]:checked')?.value || "email";
-}
-
-function updateVerificationMethodUI() {
-  const smsSelected = selectedVerificationMethod() === "sms";
-  const panel = document.getElementById("sellerPhoneVerification");
-  if (panel) panel.hidden = !(smsSelected && smsSignupAvailable);
-}
-
-document.querySelectorAll('input[name="verificationMethod"]').forEach((radio) => {
-  radio.addEventListener("change", updateVerificationMethodUI);
-});
-
-function showOtpMessage(message, type = "info") {
-  const element = document.getElementById("sellerOtpMessage");
-  if (element) {
-    element.textContent = message;
-    element.style.color = type === "error" ? "#b42318" : "#667085";
-  }
-}
-
-async function sendSellerOtp() {
-  try {
-    const phone = normalizeLiberiaWhatsAppNumber(document.getElementById("phone").value.trim());
-    const button = document.getElementById("sendSellerOtp");
-    button.disabled = true;
-    button.textContent = "Sending...";
-    const result = await callKluboSms({ action: "send_otp", phone });
-    document.getElementById("sellerOtpEntry").hidden = false;
-    showOtpMessage(result.message || "Code requested. Check your phone.");
-  } catch (error) {
-    showOtpMessage(error.message || "Could not send code.", "error");
-  } finally {
-    const button = document.getElementById("sendSellerOtp");
-    button.disabled = false;
-    button.textContent = "Send verification code";
-  }
-}
-
-async function verifySellerOtp() {
-  try {
-    const phone = normalizeLiberiaWhatsAppNumber(document.getElementById("phone").value.trim());
-    const code = document.getElementById("sellerOtpCode").value.trim();
-    const button = document.getElementById("verifySellerOtp");
-    button.disabled = true;
-    button.textContent = "Verifying...";
-    const result = await callKluboSms({ action: "verify_otp", phone, code });
-    verifiedSellerPhoneToken = result.verification_token || "";
-    if (!verifiedSellerPhoneToken) throw new Error("Verification token was not returned. Please try again.");
-    showOtpMessage("Phone number verified successfully.");
-  } catch (error) {
-    verifiedSellerPhoneToken = "";
-    showOtpMessage(error.message || "Could not verify code.", "error");
-  } finally {
-    const button = document.getElementById("verifySellerOtp");
-    button.disabled = false;
-    button.textContent = "Verify phone number";
-  }
-}
-
-document.getElementById("sendSellerOtp")?.addEventListener("click", sendSellerOtp);
-document.getElementById("verifySellerOtp")?.addEventListener("click", verifySellerOtp);
-document.getElementById("phone")?.addEventListener("input", () => {
-  verifiedSellerPhoneToken = "";
-  const codeEntry = document.getElementById("sellerOtpEntry");
-  if (codeEntry) codeEntry.hidden = true;
-  const code = document.getElementById("sellerOtpCode");
-  if (code) code.value = "";
-});
 
 async function checkSignupIdentity(name, phone, shopName, email) {
   const result = await callKluboSms({
@@ -716,51 +583,13 @@ signupForm.addEventListener("submit", async function(e) {
   }
 
   const shopSlug = createShopSlug(shopName);
-  const verificationMethod = selectedVerificationMethod();
-
-  if (verificationMethod === "sms" && !smsSignupAvailable) {
-    showMessage("SMS verification is not ready yet. Please choose email verification.", "error");
-    return;
-  }
-  if (verificationMethod === "sms" && !verifiedSellerPhoneToken) {
-    showMessage("Please verify your phone number by SMS before creating your account.", "error");
-    return;
-  }
-
   setLoading(true, "Checking Your Details...");
 
   try {
     await checkSignupIdentity(fullName, phone, shopName, email);
 
-    if (verificationMethod === "sms") {
-      setLoading(true, "Creating Your Account...");
-      const created = await callKluboSms({
-        action: "create_sms_seller_account",
-        name: fullName,
-        phone,
-        shop_name: shopName,
-        shop_slug: shopSlug,
-        location,
-        email,
-        password,
-        verification_token: verifiedSellerPhoneToken,
-        sms_notifications_enabled: document.getElementById("smsNotificationsEnabled")?.checked === true
-      });
-
-      const { data: sessionData, error: signInError } = await db.auth.signInWithPassword({
-        phone: "+" + phone,
-        password
-      });
-      if (signInError) throw signInError;
-      if (!sessionData.user || !sessionData.session) {
-        throw new Error("Your account was created, but automatic sign-in did not complete. Please log in with your phone number.");
-      }
-      verifiedSellerPhoneToken = "";
-      await completeSellerProfile(sessionData.user);
-      return;
-    }
-
     setLoading(true, "Creating Your Account...");
+    const { data, error } = await db.auth.signUp({    setLoading(true, "Creating Your Account...");
     const { data, error } = await db.auth.signUp({
       email,
       password,
@@ -846,7 +675,6 @@ signupForm.addEventListener("submit", async function(e) {
 
 // Handle Supabase email confirmation callback and existing sessions.
 async function initializeSignupPage() {
-  await loadSellerOtpConfiguration();
   const params = new URLSearchParams(window.location.search);
   const code = params.get("code");
 
