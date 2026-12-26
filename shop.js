@@ -789,23 +789,13 @@ function renderProducts() {
             openOrder(product);
         });
 
-        const reportButton = document.createElement("button");
-        reportButton.type = "button";
-        reportButton.className = "report-product-button";
-        reportButton.textContent = "Report this product";
-        reportButton.setAttribute("aria-label", "Report " + (product.name || "this product"));
-        reportButton.addEventListener("click", function () {
-            reportMarketplaceProduct(product);
-        });
-
         info.append(
             title,
             price,
             stock,
             category,
             description,
-            button,
-            reportButton
+            button
         );
 
         card.append(imageWrap, info);
