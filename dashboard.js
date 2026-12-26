@@ -1023,20 +1023,46 @@ window.editProduct = function(productId) {
 /* 15. DELETE PRODUCT */
 
 window.deleteProduct = async function(productId) {
-    if (!confirm("Are you sure you want to delete this product?")) return;
-
-    const { error } = await db.from("products")
-        .delete()
-        .eq("id", productId)
-        .eq("seller_id", currentUser.id);
-
-    if (error) {
-        showMessage("Could not delete product: " + error.message);
+    if (!currentUser) {
+        showMessage("Your login session has expired. Please log in again.");
         return;
     }
 
-    showMessage("Product deleted.");
-    await loadProducts();
+    const product = products.find(item => String(item.id) === String(productId));
+    if (!product) {
+        showMessage("This product could not be found in your current list. Refresh the dashboard and try again.");
+        return;
+    }
+
+    if (!confirm("Are you sure you want to delete '" + (product.name || "this product") + "'? Existing customer orders will be kept.")) return;
+
+    try {
+        const { data: deletedRows, error } = await db
+            .from("products")
+            .delete()
+            .eq("id", productId)
+            .eq("seller_id", currentUser.id)
+            .select("id");
+
+        if (error) {
+            console.error("Product deletion failed:", error);
+            showMessage("Could not delete product: " + error.message);
+            return;
+        }
+
+        if (!deletedRows || deletedRows.length === 0) {
+            showMessage("Product was not deleted. The database did not return a deleted row. Please refresh and confirm you are logged into the account that owns this product.");
+            return;
+        }
+
+        products = products.filter(item => String(item.id) !== String(productId));
+        renderProducts();
+        showMessage("Product deleted successfully. Existing customer orders have been kept.");
+        await loadProducts();
+    } catch (error) {
+        console.error("Unexpected product deletion error:", error);
+        showMessage("An unexpected error stopped the deletion: " + (error?.message || "Please try again."));
+    }
 };
 
 
