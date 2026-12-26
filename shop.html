@@ -1168,45 +1168,100 @@ input:focus,select:focus,textarea:focus{border-color:#087E83;box-shadow:0 0 0 4p
             #publicSellerBio { font-size:15px !important; }
         }
 
-        /* Larger, clearer seller profile on public shop pages */
+        /* Fiverr-inspired seller profile: horizontal, clean and readable */
         #publicSellerProfile {
-            min-height:250px !important;
-            padding:42px 48px !important;
-            gap:28px !important;
+            display:flex !important;
+            flex-direction:row !important;
+            align-items:flex-start !important;
+            gap:30px !important;
+            width:100% !important;
+            max-width:1160px !important;
+            min-height:0 !important;
+            padding:34px 38px !important;
+            margin:0 auto 36px !important;
+            text-align:left !important;
+            background:#fff !important;
+            border:1px solid #dce8e5 !important;
+            border-left:5px solid #087e83 !important;
+            border-radius:18px !important;
+            box-shadow:0 8px 26px rgba(18,59,93,.08) !important;
         }
         #publicSellerPhoto {
-            width:190px !important;
-            height:190px !important;
-            flex:0 0 190px !important;
+            display:block !important;
+            width:158px !important;
+            height:158px !important;
+            flex:0 0 158px !important;
+            border:4px solid #f1f6f5 !important;
+            border-radius:50% !important;
+            object-fit:cover !important;
         }
-        #publicSellerName { font-size:34px !important; }
-        #publicSellerBio { font-size:18px !important; }
+        #publicSellerProfile .public-seller-details {
+            flex:1 1 auto !important;
+            min-width:0 !important;
+            padding-top:5px !important;
+        }
+        #publicSellerProfile .public-seller-eyebrow {
+            display:block !important;
+            margin:0 0 7px !important;
+            color:#087e83 !important;
+            font-size:12px !important;
+            font-weight:800 !important;
+            letter-spacing:.09em !important;
+            text-transform:uppercase !important;
+        }
+        #publicSellerName {
+            display:inline-block !important;
+            margin:0 7px 12px 0 !important;
+            color:#123b5d !important;
+            font-size:30px !important;
+            line-height:1.25 !important;
+            vertical-align:middle !important;
+            overflow-wrap:anywhere !important;
+        }
+        #shopVerifiedBadge {
+            width:27px !important;
+            height:27px !important;
+            margin:0 0 10px 0 !important;
+            vertical-align:middle !important;
+        }
+        #shopVerifiedBadge svg { width:27px !important; height:27px !important; }
+        #publicSellerBio {
+            max-width:850px !important;
+            margin:0 !important;
+            color:#526b78 !important;
+            font-size:16px !important;
+            line-height:1.75 !important;
+            overflow-wrap:anywhere !important;
+        }
         @media(max-width:700px) {
             #publicSellerProfile {
-                min-height:0 !important;
-                flex-direction:column !important;
-                text-align:center !important;
-                align-items:center !important;
-                padding:30px 22px !important;
-                gap:16px !important;
+                flex-direction:row !important;
+                align-items:flex-start !important;
+                gap:18px !important;
+                padding:22px 18px !important;
+                text-align:left !important;
+                border-radius:15px !important;
             }
             #publicSellerPhoto {
-                width:145px !important;
-                height:145px !important;
-                flex-basis:145px !important;
+                width:104px !important;
+                height:104px !important;
+                flex:0 0 104px !important;
             }
-            #publicSellerName { font-size:28px !important; }
-            #publicSellerBio { font-size:16px !important; }
+            #publicSellerProfile .public-seller-details { padding-top:2px !important; }
+            #publicSellerName { font-size:23px !important; margin-bottom:8px !important; }
+            #shopVerifiedBadge { width:22px !important; height:22px !important; }
+            #shopVerifiedBadge svg { width:22px !important; height:22px !important; }
+            #publicSellerBio { font-size:14px !important; line-height:1.6 !important; }
         }
         @media(max-width:390px) {
-            #publicSellerProfile { padding:26px 18px !important; gap:14px !important; }
+            #publicSellerProfile { gap:13px !important; padding:18px 13px !important; }
             #publicSellerPhoto {
-                width:130px !important;
-                height:130px !important;
-                flex-basis:130px !important;
+                width:82px !important;
+                height:82px !important;
+                flex-basis:82px !important;
             }
-            #publicSellerName { font-size:25px !important; }
-            #publicSellerBio { font-size:15px !important; }
+            #publicSellerName { font-size:20px !important; }
+            #publicSellerBio { font-size:13px !important; }
         }
 
 </style>
