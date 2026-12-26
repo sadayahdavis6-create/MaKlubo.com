@@ -477,14 +477,7 @@ function createProductCard(product) {
     });
     name.classList.add("product-card-title-link");
     name.addEventListener("click", () => showProductDetails(product));
-    const reportButton = document.createElement("button");
-    reportButton.type = "button";
-    reportButton.className = "report-product-button";
-    reportButton.textContent = "Report Product";
-    reportButton.setAttribute("aria-label", "Report " + (product.name || "this product"));
-    reportButton.addEventListener("click", () => reportMarketplaceProduct(product));
-
-    actions.append(detailsButton, shopButton, reportButton);
+    actions.append(detailsButton, shopButton);
     card.append(imageWrapper, info, actions);
 
     return card;
