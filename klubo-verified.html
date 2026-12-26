@@ -39,8 +39,9 @@
 <label class="choice"><input type="radio" name="boostProvider" value="lonestar"><span class="choice-card provider-card"><span class="mtn">MTN</span><span><span class="provider-title">Lonestar Cell MTN</span><div class="provider-sub">Mobile Money</div></span></span></label>
 </div>
 <div id="walletFields" hidden>
-<div class="field"><label for="walletPhone">Mobile Money number</label><div class="phone"><span class="prefix">+231</span><input id="walletPhone" type="tel" inputmode="numeric" maxlength="10" placeholder="9-digit wallet number (or local 0 prefix)"></div><p class="small" id="walletPhoneHint">Enter the 9 digits after +231. You may include the local leading 0.</p></div>
-<div class="field"><label for="walletName">Wallet account holder name</label><input id="walletName" type="text" maxlength="100" placeholder="Name registered to the wallet"></div>
+<h3 id="walletProviderHeading" style="font-size:16px;margin:4px 0 14px;color:var(--navy)">Mobile Money details</h3>
+<div class="field"><label id="walletPhoneLabel" for="walletPhone">Mobile Money number</label><div class="phone"><span class="prefix">+231</span><input id="walletPhone" type="tel" inputmode="numeric" maxlength="10" autocomplete="tel-national" placeholder="Enter your wallet number"></div><p class="small" id="walletPhoneHint">Enter the number registered to your selected wallet.</p></div>
+<div class="field"><label id="walletNameLabel" for="walletName">Wallet account holder name</label><input id="walletName" type="text" maxlength="100" autocomplete="name" placeholder="Name registered to the wallet"></div>
 </div>
 </div>
 <div id="cardSection" class="section" hidden>
@@ -49,9 +50,9 @@
 </div>
 <div class="divider"></div>
 <div id="sellerBoostStatus" class="status" role="status">Checking your maKlubo Verified status…</div>
-<div class="notice" style="margin-top:15px"><strong>WinAggregator test mode is connected.</strong><br>Mobile Money test requests can now be submitted for testing. Use only the test details provided by WinAggregator. Test mode does not collect real money or activate a live promotion. Live payments remain disabled until merchant approval and end-to-end testing are complete. Never send money to a personal number or account.</div>
+<p class="small" style="margin-top:12px">Test mode only: no real money is transferred and no promotion is activated.</p>
 <button class="pay" id="preparePayment" type="button" style="opacity:1;cursor:pointer">Prepare Payment Request</button>
-<p class="small">A test payment request will be sent to WinAggregator. A queued response is not a successful payment. Promotion activation requires a verified successful payment event.</p>
+
 </section>
 <aside class="panel">
 <h2>Promotion summary</h2>
@@ -72,6 +73,7 @@ const SUPABASE_KEY="sb_publishable_1cQH2bCWY3dS-fIksacosA_sm-U-v3e";
 const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
 const $=id=>document.getElementById(id);
 const checked=name=>document.querySelector('[name="'+name+'"]:checked')?.value||"";
+let previousBoostProvider="";
 function update(){
  const plan=checked("boostPlan")||"monthly",method=checked("boostMethod")||"mobile",provider=checked("boostProvider");
  $("preparePayment").textContent="Prepare "+(plan==="monthly"?"$10":"$120")+" Payment Request";
@@ -82,6 +84,27 @@ function update(){
  $("sumAmount").textContent=plan==="monthly"?"$10 USD":"$120 USD";
  $("sumMethod").textContent=method==="mobile"?"Mobile Money":"Credit / Debit Card";
  $("sumProvider").textContent=method==="card"?"Hosted card checkout":provider==="orange"?"Orange Money":provider==="lonestar"?"Lonestar Cell MTN":"Not selected";
+
+ const providerName=provider==="orange"?"Orange Money":provider==="lonestar"?"Lonestar Cell MTN":"Mobile Money";
+ $("walletProviderHeading").textContent=providerName+" payment details";
+ $("walletPhoneLabel").textContent=providerName+" number";
+ $("walletNameLabel").textContent=providerName+" account holder name";
+ $("walletPhone").placeholder=provider==="orange"?"Enter your Orange Money number":"Enter your Lonestar MTN MoMo number";
+ $("walletName").placeholder="Name registered to "+providerName;
+ $("walletPhoneHint").textContent=provider==="orange"
+  ?"Enter the number registered to your Orange Money wallet."
+  :provider==="lonestar"
+   ?"Enter the number registered to your Lonestar Cell MTN Mobile Money wallet."
+   :"Enter the number registered to your selected wallet.";
+ if(provider!==previousBoostProvider){
+  $("walletPhone").value="";
+  $("walletPhoneHint").textContent=provider==="orange"
+   ?"Enter your Orange Money number."
+   :provider==="lonestar"
+    ?"Enter your Lonestar Cell MTN Mobile Money number."
+    :"Choose your wallet provider first.";
+  previousBoostProvider=provider;
+ }
 }
 document.querySelectorAll('[name="boostPlan"],[name="boostMethod"],[name="boostProvider"]').forEach(el=>el.addEventListener("change",update));
 function normalizedBoostPhone(value){
@@ -101,7 +124,9 @@ $("walletPhone").addEventListener("input",()=>{
  $("walletPhone").value=$("walletPhone").value.replace(/\D/g,"").slice(0,10);
  const provider=checked("boostProvider");
  $("walletPhoneHint").textContent=provider
-  ? (validBoostPhone(provider)?"Phone number format looks valid.":"Check the number and selected wallet prefix.")
+  ? (validBoostPhone(provider)
+    ? (provider==="orange"?"Orange Money number format looks valid.":"Lonestar Cell MTN number format looks valid.")
+    : (provider==="orange"?"Enter a valid Orange Money number.":"Enter a valid Lonestar Cell MTN number."))
   : "Choose your wallet provider first.";
 });
 async function checkSuperAdminEligibility(session){
