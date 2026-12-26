@@ -509,12 +509,13 @@ async function loadShop() {
         }
         sellerIsmaKluboVerified = publicVerified;
 
+        const publicSellerNameElement = document.getElementById("publicSellerName");
         let verifiedBadge = document.getElementById("shopVerifiedBadge");
-        if (!verifiedBadge && shopNameElement) {
+        if (!verifiedBadge && publicSellerNameElement) {
             verifiedBadge = document.createElement("span");
             verifiedBadge.id = "shopVerifiedBadge";
             verifiedBadge.className = "shop-verified-badge";
-            shopNameElement.insertAdjacentElement("afterend", verifiedBadge);
+            publicSellerNameElement.insertAdjacentElement("afterend", verifiedBadge);
         }
         if (verifiedBadge) {
             verifiedBadge.innerHTML = shopMetaVerifiedIcon;
