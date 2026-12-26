@@ -226,7 +226,6 @@ function displaySellerInfo() {
     if ($("welcomeName")) $("welcomeName").textContent = name;
     if ($("settingsShopName")) $("settingsShopName").value = sellerProfile.shop_name || "";
     if ($("settingsPhone")) $("settingsPhone").value = sellerProfile.phone || "";
-    if ($("settingsSmsNotifications")) $("settingsSmsNotifications").checked = sellerProfile.sms_notifications_enabled === true;
     if ($("settingsLocation")) $("settingsLocation").value = sellerProfile.location || "";
     if ($("settingsSlug")) $("settingsSlug").value = sellerProfile.shop_slug || "";
 
@@ -302,7 +301,6 @@ async function saveShopSettings(event) {
         phone,
         location,
         shop_slug: shopSlug,
-        sms_notifications_enabled: $("settingsSmsNotifications")?.checked === true
     };
 
     const { data, error } = await db
