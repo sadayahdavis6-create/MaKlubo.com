@@ -681,10 +681,14 @@ function displayProducts(items, shopMatches = []) {
         const empty = document.createElement("div");
         empty.className = "empty-message";
         const heading = document.createElement("h3");
-        heading.textContent = "No products found";
+        heading.textContent = "New products are coming to maKlubo";
         const message = document.createElement("p");
-        message.textContent = "Try another product name or adjust your filters.";
-        empty.append(heading, message);
+        message.textContent = "There are no products listed right now. As sellers join maKlubo and upload their products, their available listings will appear here. Check back soon or start selling today.";
+        const sellerLink = document.createElement("a");
+        sellerLink.href = "login.html";
+        sellerLink.textContent = "Create a seller account";
+        sellerLink.className = "seller-banner-button";
+        empty.append(heading, message, sellerLink);
         productGrid.appendChild(empty);
     }
 }
