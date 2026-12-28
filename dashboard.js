@@ -673,20 +673,51 @@ if ($("productImage")) {
 async function uploadProductImage(file) {
     if (!file || !currentUser) return null;
 
-    const extension = file.type === "image/jpeg" ? "jpg" : "webp";
+    // Refresh the session before a Storage upload. This helps mobile browsers
+    // recover when an access token has expired while the dashboard stayed open.
+    const { data: sessionData, error: sessionError } = await db.auth.getSession();
+    if (sessionError) throw new Error("Could not check your login session. Please sign in again.");
+
+    let session = sessionData.session;
+    if (!session || session.user.id !== currentUser.id) {
+        const { data: refreshed, error: refreshError } = await db.auth.refreshSession();
+        if (refreshError || !refreshed.session || refreshed.session.user.id !== currentUser.id) {
+            throw new Error("Your login session needs refreshing. Sign out, sign in again, and retry the photo.");
+        }
+        session = refreshed.session;
+    }
+
+    const extension = file.type === "image/jpeg" ? "jpg" : file.type === "image/png" ? "png" : "webp";
     const filePath = `${currentUser.id}/${Date.now()}.${extension}`;
+    const bucket = db.storage.from("product-photos");
+    const uploadOptions = {
+        cacheControl: "3600",
+        upsert: false,
+        contentType: file.type
+    };
 
-    const { error } = await db.storage
-        .from("product-photos")
-        .upload(filePath, file, {
-            cacheControl: "3600",
-            upsert: false,
-            contentType: file.type
-        });
+    let uploadResult;
+    try {
+        uploadResult = await bucket.upload(filePath, file, uploadOptions);
+    } catch (firstError) {
+        // A transient mobile connection or stale token can surface as the
+        // browser's generic "Failed to fetch". Refresh once and retry safely.
+        const { data: refreshed, error: refreshError } = await db.auth.refreshSession();
+        if (refreshError || !refreshed.session || refreshed.session.user.id !== currentUser.id) {
+            throw new Error("The photo connection failed and your login could not be refreshed. Sign in again and retry.");
+        }
 
-    if (error) throw error;
+        try {
+            uploadResult = await bucket.upload(filePath, file, uploadOptions);
+        } catch (retryError) {
+            console.error("Product photo upload failed after session refresh:", retryError, firstError);
+            throw new Error("Your phone could not connect to maKlubo photo storage. Check your internet connection, open maKlubo directly in Chrome, and try again. Your photo is still selected.");
+        }
+    }
 
-    const { data } = db.storage.from("product-photos").getPublicUrl(filePath);
+    if (uploadResult.error) throw uploadResult.error;
+
+    const { data } = bucket.getPublicUrl(filePath);
     return data.publicUrl;
 }
 
