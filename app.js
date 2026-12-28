@@ -233,9 +233,7 @@ async function loadProducts(append = false) {
             return [sellerId, data === true];
         }));
 
-        verifiedSellerIds = new Set(
-            verificationResults.filter(([, isVerified]) => isVerified).map(([sellerId]) => sellerId)
-        );
+        verifiedSellerIds = new Set(); // Verification badges are paused during free early access.
         const boostedSellerIds = verifiedSellerIds;
 
         marketplaceShops = marketplaceShops.map(shop => ({
@@ -841,7 +839,7 @@ async function searchEntireMarketplace() {
         }));
         if (requestId !== marketplaceSearchRequest) return;
 
-        const verified = new Set(verification.filter(([, value]) => value).map(([id]) => id));
+        const verified = new Set(); // Keep all verification badges hidden during free early access.
         const matches = uniqueProducts.map(product => {
             const seller = sellerMap[product.seller_id] || {};
             const searchText = [
