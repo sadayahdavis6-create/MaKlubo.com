@@ -673,8 +673,6 @@ if ($("productImage")) {
 async function uploadProductImage(file) {
     if (!file || !currentUser) return null;
 
-    // Refresh the session before a Storage upload. This helps mobile browsers
-    // recover when an access token has expired while the dashboard stayed open.
     const { data: sessionData, error: sessionError } = await db.auth.getSession();
     if (sessionError) throw new Error("Could not check your login session. Please sign in again.");
 
@@ -687,40 +685,56 @@ async function uploadProductImage(file) {
         session = refreshed.session;
     }
 
-    const extension = file.type === "image/jpeg" ? "jpg" : file.type === "image/png" ? "png" : "webp";
-    const filePath = `${currentUser.id}/${Date.now()}.${extension}`;
+    const mimeType = ["image/jpeg", "image/png", "image/webp"].includes(file.type)
+        ? file.type
+        : "application/octet-stream";
+    const extension = mimeType === "image/jpeg" ? "jpg" : mimeType === "image/png" ? "png" : "webp";
+    const filePath = `${currentUser.id}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${extension}`;
     const bucket = db.storage.from("product-photos");
-    const uploadOptions = {
-        cacheControl: "3600",
-        upsert: false,
-        contentType: file.type
-    };
+    const uploadOptions = { cacheControl: "3600", upsert: false, contentType: mimeType };
 
-    let uploadResult;
     try {
-        uploadResult = await bucket.upload(filePath, file, uploadOptions);
-    } catch (firstError) {
-        // A transient mobile connection or stale token can surface as the
-        // browser's generic "Failed to fetch". Refresh once and retry safely.
-        const { data: refreshed, error: refreshError } = await db.auth.refreshSession();
-        if (refreshError || !refreshed.session || refreshed.session.user.id !== currentUser.id) {
-            throw new Error("The photo connection failed and your login could not be refreshed. Sign in again and retry.");
-        }
+        const { error } = await bucket.upload(filePath, file, uploadOptions);
+        if (error) throw error;
+    } catch (sdkError) {
+        // Android browsers can occasionally fail inside fetch() before a
+        // Storage response is exposed. Retry the same authenticated upload
+        // through XMLHttpRequest; Supabase still enforces the same Storage RLS.
+        console.warn("Supabase SDK photo upload failed; trying browser XHR fallback:", sdkError);
 
-        try {
-            uploadResult = await bucket.upload(filePath, file, uploadOptions);
-        } catch (retryError) {
-            console.error("Product photo upload failed after session refresh:", retryError, firstError);
-            throw new Error("Your phone could not connect to maKlubo photo storage. Check your internet connection, open maKlubo directly in Chrome, and try again. Your photo is still selected.");
-        }
+        await new Promise((resolve, reject) => {
+            const xhr = new XMLHttpRequest();
+            const encodedPath = filePath.split("/").map(encodeURIComponent).join("/");
+            xhr.open("POST", `${SUPABASE_URL}/storage/v1/object/product-photos/${encodedPath}`, true);
+            xhr.setRequestHeader("apikey", SUPABASE_KEY);
+            xhr.setRequestHeader("Authorization", `Bearer ${session.access_token}`);
+            xhr.setRequestHeader("Content-Type", mimeType);
+            xhr.setRequestHeader("cache-control", "3600");
+            xhr.setRequestHeader("x-upsert", "false");
+            xhr.timeout = 60000;
+
+            xhr.onload = () => {
+                if (xhr.status >= 200 && xhr.status < 300) {
+                    resolve();
+                    return;
+                }
+                let detail = xhr.responseText || `HTTP ${xhr.status}`;
+                try {
+                    const parsed = JSON.parse(xhr.responseText);
+                    detail = parsed.message || parsed.error || detail;
+                } catch (_) {}
+                reject(new Error(`Photo upload was rejected (${xhr.status}): ${detail}`));
+            };
+            xhr.onerror = () => reject(new Error("Your browser could not connect to photo storage. Check the connection and try again."));
+            xhr.ontimeout = () => reject(new Error("Photo upload timed out. Try a smaller photo or a stronger connection."));
+            xhr.onabort = () => reject(new Error("Photo upload was cancelled. Please try again."));
+            xhr.send(file);
+        });
     }
-
-    if (uploadResult.error) throw uploadResult.error;
 
     const { data } = bucket.getPublicUrl(filePath);
     return data.publicUrl;
 }
-
 
 /* 10. LOAD PRODUCTS */
 
