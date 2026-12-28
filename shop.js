@@ -486,28 +486,8 @@ async function loadShop() {
 
         seller = sellerData;
 
-        // Check public verification. Use RPC first, then the public active-boost
-        // policy as a fallback so visitors can still see the badge.
-        let publicVerified = false;
-        const { data: rpcVerified, error: rpcError } = await db
-            .rpc("is_klubo_verified_seller", { p_seller_id: seller.id });
-        if (!rpcError) {
-            publicVerified = rpcVerified === true;
-        } else {
-            console.warn("Verification RPC unavailable; checking public active promotion:", rpcError.message);
-            const now = new Date().toISOString();
-            const { data: activeBoost, error: boostError } = await db
-                .from("seller_visibility_boosts")
-                .select("id")
-                .eq("seller_id", seller.id)
-                .eq("status", "active")
-                .lte("starts_at", now)
-                .gt("ends_at", now)
-                .limit(1);
-            publicVerified = !boostError && Boolean(activeBoost && activeBoost.length);
-            if (boostError) console.warn("Public active promotion check failed:", boostError.message);
-        }
-        sellerIsmaKluboVerified = publicVerified;
+        // Verification badges are paused for every seller during free early access.
+        sellerIsmaKluboVerified = false;
 
         const publicSellerNameElement = document.getElementById("publicSellerName");
         let verifiedBadge = document.getElementById("shopVerifiedBadge");
