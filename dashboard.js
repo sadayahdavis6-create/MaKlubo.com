@@ -252,6 +252,12 @@ function updateShopLink() {
 
     if ($("shopLinkText")) {
         $("shopLinkText").textContent = link || "Save your shop settings to create a link.";
+        $("shopLinkText").href = link || "#";
+        $("shopLinkText").setAttribute("aria-disabled", link ? "false" : "true");
+        $("shopLinkText").style.pointerEvents = link ? "auto" : "none";
+        $("shopLinkText").style.color = link ? "var(--primary, #087f5b)" : "inherit";
+        $("shopLinkText").style.textDecoration = link ? "underline" : "none";
+        $("shopLinkText").style.overflowWrap = "anywhere";
     }
 }
 
