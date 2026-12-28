@@ -3346,31 +3346,3 @@ body.product-modal-open{overflow:hidden}
     color: #b42318;
     outline-offset: 2px;
 }
-
-
-/* Red Light Market category image */
-.category.red-light-category { overflow: hidden; }
-.category.red-light-category .red-light-category-image {
-    display: block;
-    width: 100%;
-    height: 76px;
-    border-radius: 8px;
-    overflow: hidden;
-    background: #eef2f6;
-}
-.category.red-light-category .red-light-category-image img {
-    display: block;
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-}
-.category.red-light-category .category-name { white-space: normal; }
-@media (max-width: 700px) {
-    .category-list .category.red-light-category {
-        min-height: 108px;
-        flex-direction: column;
-        align-items: flex-start;
-        gap: 7px;
-    }
-    .category.red-light-category .red-light-category-image { height: 58px; }
-}
