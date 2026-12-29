@@ -14,7 +14,7 @@
 <label for="contact">Your email address</label><input class="field" id="contact" type="email" maxlength="160" autocomplete="email" placeholder="you@example.com" required>
 <label for="details">Tell us more</label><textarea class="field" id="details" maxlength="1000" placeholder="Describe the issue or write your question..." required></textarea>
 <p class="hint">Please do not include passwords, PINs, or card security codes.</p><button class="submit" id="submitHelp" type="submit">Send to maKlubo.com</button><div class="status" id="formStatus" role="status" aria-live="polite"></div>
-</form></section></main>
+</form></section><p style="text-align:center;margin:18px 0;font-size:13px"><a href="privacy.html">Privacy Policy</a> · <a href="terms.html">Terms &amp; Conditions</a> · <a href="refund-policy.html">Refund Policy</a> · <a href="cookie-policy.html">Cookie Policy</a></p></main>
 <script>
 const db=window.supabase.createClient("https://jvvikokdhjzhqvjvppig.supabase.co","sb_publishable_1cQH2bCWY3dS-fIksacosA_sm-U-v3e");
 document.getElementById("helpForm").addEventListener("submit",async event=>{
