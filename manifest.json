@@ -1,0 +1,22 @@
+{
+  "id": "/",
+  "name": "maKlubo.com - Liberia's Marketplace",
+  "short_name": "maKlubo",
+  "description": "Discover products and local sellers across Liberia.",
+  "lang": "en",
+  "start_url": "/index.html",
+  "scope": "/",
+  "display": "standalone",
+  "display_override": ["standalone", "minimal-ui"],
+  "orientation": "portrait-primary",
+  "background_color": "#f5f7fb",
+  "theme_color": "#102B50",
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
