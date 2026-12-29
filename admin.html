@@ -149,6 +149,12 @@ td strong{font-size:12px}
 .loader{padding:30px;text-align:center;color:var(--muted);font-size:13px}
 .mobile-menu{display:none}
 
+.ad-admin-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.ad-admin-form label{display:flex;flex-direction:column;gap:6px;font-size:12px;font-weight:700;color:#334155;min-width:0}
+.ad-admin-form label:nth-child(4),.ad-admin-form label:nth-child(5),.ad-admin-form label:nth-child(6){grid-column:span 2}
+.ad-form-actions{grid-column:span 2;display:flex;gap:10px;flex-wrap:wrap}
+.ad-row-actions{display:flex;gap:6px;flex-wrap:wrap}
+@media(max-width:700px){.ad-admin-form{grid-template-columns:1fr}.ad-admin-form label,.ad-form-actions{grid-column:span 1}.ad-form-actions .btn{width:100%}}
 /* ADMINISTRATOR MANAGEMENT */
 .admin-intro{
   background:linear-gradient(120deg,#102447,#1d4ed8);
@@ -715,7 +721,8 @@ const titles = {
   "verified-payments":"maKlubo Verified Payment Requests",
   admins:"Administrator Management",
   notifications:"Seller Notifications",
-  reports:"Customer Reports"
+  reports:"Customer Reports",
+  advertising:"Advertising Management"
 };
 
 // ======================================================
