@@ -51,6 +51,12 @@
   }
 
   async function start() {
+    // Optional analytics is disabled unless the visitor has accepted it.
+    try {
+      if (localStorage.getItem("maklubo_analytics_consent") !== "accepted") return;
+    } catch (_) {
+      return;
+    }
     if (!window.supabase || !window.supabase.createClient) {
       console.warn("maKlubo analytics: Supabase client library is not available.");
       return;
