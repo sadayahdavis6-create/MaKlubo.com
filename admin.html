@@ -241,6 +241,7 @@ footer{padding:25px;color:var(--muted);font-size:11px;text-align:center}
   </button>
   <button class="nav-btn" data-page="notifications" id="notificationsNav">🔔 Seller Notifications</button>
   <button class="nav-btn" data-page="reports" id="reportsNav">⚑ Customer Reports</button>
+  <button class="nav-btn" data-page="advertising" id="advertisingNav">▣ Advertising</button>
 
   <div class="sidebar-bottom">
     <div class="user-email" id="sidebarEmail">Checking account...</div>
@@ -553,6 +554,25 @@ footer{padding:25px;color:var(--muted);font-size:11px;text-align:center}
 <div class="stats"><div class="stat-card"><small>Pending</small><strong id="reportPendingCount">—</strong></div><div class="stat-card"><small>Under Review</small><strong id="reportReviewCount">—</strong></div><div class="stat-card"><small>Resolved</small><strong id="reportResolvedCount">—</strong></div><div class="stat-card"><small>Total Reports</small><strong id="reportTotalCount">—</strong></div></div>
 <div class="panel"><div class="panel-head"><h3>Submitted Reports</h3><select id="reportStatusFilter" class="field" style="max-width:190px" onchange="loadMarketplaceReports()"><option value="">All statuses</option><option value="pending">Pending</option><option value="under_review">Under Review</option><option value="resolved">Resolved</option><option value="dismissed">Dismissed</option></select></div>
 <div class="table-wrap"><table><thead><tr><th>TYPE / SUBJECT</th><th>SHOP / CUSTOMER CONTACT</th><th>REASON</th><th>DETAILS</th><th>SUBMITTED</th><th>STATUS / ACTION</th></tr></thead><tbody id="marketplaceReportsTable"><tr><td colspan="6" class="empty">Open this section to load reports.</td></tr></tbody></table></div></div></section>
+<section class="page" id="page-advertising">
+<div class="page-heading"><div><h1>Advertising Management</h1><p>Create and manage business campaigns. Only active campaigns appear publicly.</p></div><button class="btn" type="button" onclick="loadAdvertisingCampaigns()">↻ Refresh</button></div>
+<div class="panel"><div class="panel-head"><h3 id="adFormHeading">Create advertisement</h3></div>
+<form id="advertisementForm" class="ad-admin-form"><input type="hidden" id="adCampaignId">
+<label>Advertiser / business name<input class="field" id="adAdvertiserName" maxlength="120" required></label>
+<label>Campaign title<input class="field" id="adTitle" maxlength="120" required></label>
+<label>Description<textarea class="field" id="adDescription" rows="2"></textarea></label>
+<label>Image URL (HTTPS)<input class="field" id="adImageUrl" type="url" required></label>
+<label>Destination URL (HTTPS)<input class="field" id="adTargetUrl" type="url" required></label>
+<label>Image alt text<input class="field" id="adAltText" maxlength="250"></label>
+<label>Placement<select class="field" id="adPlacement"><option value="homepage_banner">Homepage banner</option><option value="marketplace_banner">Marketplace banner</option></select></label>
+<label>Contact email<input class="field" id="adContactEmail" type="email"></label>
+<label>Contact phone<input class="field" id="adContactPhone" type="tel"></label>
+<label>Start date (optional)<input class="field" id="adStartsAt" type="datetime-local"></label>
+<label>End date (optional)<input class="field" id="adEndsAt" type="datetime-local"></label>
+<div class="ad-form-actions"><button class="btn" type="submit">Save campaign</button><button class="btn secondary" type="button" onclick="resetAdvertisementForm()">Clear</button></div></form>
+<p class="muted" style="font-size:12px;margin-top:12px">New campaigns are drafts. Review artwork and destination before activating. No advertising payment is collected here yet.</p></div>
+<div class="panel" style="margin-top:18px"><div class="panel-head"><h3>Campaigns</h3><select class="field" id="adStatusFilter" onchange="loadAdvertisingCampaigns()" style="max-width:190px"><option value="">All statuses</option><option value="draft">Draft</option><option value="active">Active</option><option value="paused">Paused</option><option value="rejected">Rejected</option><option value="ended">Ended</option></select></div>
+<div class="table-wrap"><table><thead><tr><th>ADVERTISER / CAMPAIGN</th><th>PLACEMENT</th><th>STATUS</th><th>DATES</th><th>ACTIONS</th></tr></thead><tbody id="advertisingCampaignsTable"><tr><td colspan="5" class="empty">Open this section to load campaigns.</td></tr></tbody></table></div></div></section>
 <section class="page" id="page-admins">
       <div class="page-heading">
         <div>
@@ -864,7 +884,7 @@ async function initializeAdmin() {
 // ======================================================
 
 function showPage(name) {
-  if((name === "admins" || name === "notifications" || name === "reports") && currentRole !== "super_admin") {
+  if((name === "admins" || name === "notifications" || name === "reports" || name === "advertising") && currentRole !== "super_admin") {
     showMessage("Only the Super Administrator can access this section.","error");
     return;
   }
@@ -895,6 +915,7 @@ function showPage(name) {
   if(name === "admins") loadAdmins();
   if(name === "notifications") loadSellerNotificationHistory();
   if(name === "reports") loadMarketplaceReports();
+  if(name === "advertising") loadAdvertisingCampaigns();
 }
 
 document.querySelectorAll(".nav-btn[data-page]").forEach(button => {
@@ -1770,6 +1791,16 @@ async function updateMarketplaceReportStatus(id) {
 }
 
 // ======================================================
+
+function resetAdvertisementForm(){document.getElementById("advertisementForm").reset();document.getElementById("adCampaignId").value="";document.getElementById("adFormHeading").textContent="Create advertisement";}
+function escapeAdminText(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+function adDateValue(v){if(!v)return "";const d=new Date(v);return Number.isNaN(d.getTime())?"":new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,16);}
+let cachedAdvertisementCampaigns=[];
+function editAdvertisementCampaign(id){const ad=cachedAdvertisementCampaigns.find(x=>x.id===id);if(!ad)return;document.getElementById("adCampaignId").value=ad.id;document.getElementById("adAdvertiserName").value=ad.advertiser_name||"";document.getElementById("adTitle").value=ad.title||"";document.getElementById("adDescription").value=ad.description||"";document.getElementById("adImageUrl").value=ad.image_url||"";document.getElementById("adTargetUrl").value=ad.target_url||"";document.getElementById("adAltText").value=ad.alt_text||"";document.getElementById("adPlacement").value=ad.placement||"homepage_banner";document.getElementById("adContactEmail").value=ad.contact_email||"";document.getElementById("adContactPhone").value=ad.contact_phone||"";document.getElementById("adStartsAt").value=adDateValue(ad.starts_at);document.getElementById("adEndsAt").value=adDateValue(ad.ends_at);document.getElementById("adFormHeading").textContent="Edit advertisement";document.getElementById("page-advertising").scrollIntoView({behavior:"smooth"});}
+async function loadAdvertisingCampaigns(){const tbody=document.getElementById("advertisingCampaignsTable");if(!tbody)return;tbody.innerHTML='<tr><td colspan="5" class="empty">Loading campaigns…</td></tr>';try{const r=await adminRequest("list_advertisement_campaigns",{status:document.getElementById("adStatusFilter")?.value||""});cachedAdvertisementCampaigns=Array.isArray(r.campaigns)?r.campaigns:[];if(!cachedAdvertisementCampaigns.length){tbody.innerHTML='<tr><td colspan="5" class="empty">No advertising campaigns found.</td></tr>';return;}tbody.innerHTML=cachedAdvertisementCampaigns.map(ad=>{const dates=(ad.starts_at?new Date(ad.starts_at).toLocaleDateString():"Now")+" – "+(ad.ends_at?new Date(ad.ends_at).toLocaleDateString():"No end");return '<tr><td><strong>'+escapeAdminText(ad.advertiser_name)+'</strong><br><span class="muted">'+escapeAdminText(ad.title)+'</span></td><td>'+escapeAdminText(ad.placement)+'</td><td>'+escapeAdminText(ad.status)+'</td><td>'+escapeAdminText(dates)+'</td><td><div class="ad-row-actions"><button class="btn secondary" type="button" onclick="editAdvertisementCampaign(\''+ad.id+'\')">Edit</button>'+(ad.status==="active"?'<button class="btn secondary" type="button" onclick="changeAdvertisementStatus(\''+ad.id+'\',\'paused\')">Pause</button>':'<button class="btn secondary" type="button" onclick="changeAdvertisementStatus(\''+ad.id+'\',\'active\')">Activate</button>')+'<button class="btn secondary" type="button" onclick="changeAdvertisementStatus(\''+ad.id+'\',\'rejected\')">Reject</button></div></td></tr>';}).join("");}catch(err){tbody.innerHTML='<tr><td colspan="5" class="empty">Could not load campaigns: '+escapeAdminText(err.message||"Please retry")+'</td></tr>';}}
+async function changeAdvertisementStatus(id,status){if(!confirm("Change this campaign to "+status+"?"))return;try{const r=await adminRequest("update_advertisement_campaign",{id,status});showMessage(r.message||"Campaign updated.");await loadAdvertisingCampaigns();}catch(err){showMessage(err.message||"Could not update campaign.","error");}}
+document.getElementById("advertisementForm")?.addEventListener("submit",async ev=>{ev.preventDefault();const id=document.getElementById("adCampaignId").value;const p={advertiser_name:document.getElementById("adAdvertiserName").value.trim(),title:document.getElementById("adTitle").value.trim(),description:document.getElementById("adDescription").value.trim(),image_url:document.getElementById("adImageUrl").value.trim(),target_url:document.getElementById("adTargetUrl").value.trim(),alt_text:document.getElementById("adAltText").value.trim(),placement:document.getElementById("adPlacement").value,contact_email:document.getElementById("adContactEmail").value.trim(),contact_phone:document.getElementById("adContactPhone").value.trim(),starts_at:document.getElementById("adStartsAt").value?new Date(document.getElementById("adStartsAt").value).toISOString():null,ends_at:document.getElementById("adEndsAt").value?new Date(document.getElementById("adEndsAt").value).toISOString():null};if(p.starts_at&&p.ends_at&&new Date(p.ends_at)<=new Date(p.starts_at)){showMessage("The end date must be after the start date.","error");return;}try{const r=await adminRequest(id?"update_advertisement_campaign":"create_advertisement_campaign",id?{...p,id}:p);showMessage(r.message||"Campaign saved.");resetAdvertisementForm();await loadAdvertisingCampaigns();}catch(err){showMessage(err.message||"Could not save campaign.","error");}});
+
 // MOBILE MENU AND ACCOUNT
 
 // ======================================================
